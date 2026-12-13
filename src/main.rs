@@ -7,7 +7,7 @@ pub mod tui;
 
 pub mod ui;
 
-pub mod action;
+pub mod key;
 
 pub mod browser;
 
@@ -50,7 +50,7 @@ fn main() -> Result<()> {
         match tui.events.next()? {
             //キーの入力以外受け付けない。
             Event::Tick => {}
-            Event::Key(key_event) => action::action(&mut browser, &mut app, key_event),
+            Event::Key(key_event) => key::key_event(&mut browser, &mut app, key_event),
             Event::Mouse(_) => {}
             Event::Resize(_, _) => {}
         }

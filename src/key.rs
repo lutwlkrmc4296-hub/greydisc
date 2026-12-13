@@ -2,7 +2,7 @@ use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
 use crate::{app::App, browser::Browser};
 
-pub fn action(browser: &mut Browser, app: &mut App, key_event: KeyEvent) {
+pub fn key_event(browser: &mut Browser, app: &mut App, key_event: KeyEvent) {
     match key_event.code {
         //--------------------プレーヤー側の操作
         KeyCode::Esc | KeyCode::Char('q') | KeyCode::Char('Q') => app.quit(),

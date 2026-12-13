@@ -51,7 +51,6 @@ impl Browser {
         let Some(i) = self.list_state.selected() else {
             //選んでるファイルのindexを取得
             //ファイル数0は上ではじいてるのでここには来ないはず
-            //unwrapがなぜか効かない
             return;
         };
 
