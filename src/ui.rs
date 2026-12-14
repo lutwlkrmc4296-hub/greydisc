@@ -99,9 +99,6 @@ impl UI {
 
         //content
 
-        let header = Paragraph::new(app.now_playing())
-            .block(Block::bordered().title("GrayDisc").border_style(self.theme));
-
         let explorer = List::new(filenames)
             .block(Block::bordered().title(browser.current_dir.display().to_string()))
             .style(self.theme)
@@ -137,6 +134,8 @@ impl UI {
                 .label("")
                 .ratio(ratio);
 
+            self.render_header(app, frame);
+
             frame.render_widget(infos, self.info_area);
             frame.render_widget(title, self.title_area);
             frame.render_widget(bar, self.bar_area);
@@ -147,8 +146,6 @@ impl UI {
 
         //rendering
 
-        frame.render_widget(header, self.header_area);
-
         frame.render_stateful_widget(explorer, self.explorer_area, &mut browser.list_state);
 
         if browser.display.is_empty() {
@@ -156,5 +153,12 @@ impl UI {
         }
 
         frame.render_widget(footer, self.footer_area);
+    }
+
+    fn render_header(&self, app: &App, frame: &mut Frame) {
+        let header = Paragraph::new(app.now_playing())
+            .block(Block::bordered().title("GrayDisc").border_style(self.theme));
+
+        frame.render_widget(header, self.header_area);
     }
 }
