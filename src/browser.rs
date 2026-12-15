@@ -91,19 +91,13 @@ impl Browser {
     //when j is pressed
     pub fn down_select(&mut self) {
         self.list_state.select_next();
-        self.hover_filename = match self.list_state.selected() {
-            Some(i) => self.display[i].clone(),
-            None => "Nothings here".to_string(),
-        };
+        self.change_cursor();
     }
 
     //when k is pressed
     pub fn up_select(&mut self) {
         self.list_state.select_previous();
-        self.hover_filename = match self.list_state.selected() {
-            Some(i) => self.display[i].clone(),
-            None => "Nothings here".to_string(),
-        };
+        self.change_cursor();
     }
 
     //set displaying file name
@@ -147,6 +141,19 @@ impl Browser {
             .file_name()
             .map(|p| p.to_string_lossy().into_owned())
             .unwrap_or("!unknown filename!".to_string());
+    }
+
+    fn change_cursor(&mut self) {
+        self.hover_filename = match self.list_state.selected() {
+            Some(i) => {
+                if i > self.display.len() - 1 {
+                    self.display[self.display.len() - 1].clone()
+                } else {
+                    self.display[i].clone()
+                }
+            }
+            None => "Nothings here".to_string(),
+        };
     }
 
     fn get_pathes(path: &Path) -> Vec<PathBuf> {
