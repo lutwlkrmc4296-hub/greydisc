@@ -1,8 +1,11 @@
 use color_eyre::eyre::Result;
 //内部の状態とかを保持しておく構造体
 
+use ratatui::style::{Color, Style};
 use rodio::{Float, MixerDeviceSink, Player, Source};
 use std::{fs::File, path::PathBuf, vec};
+
+use crate::browser::Browser;
 
 pub struct App {
     //appの変数をアプリ内で変更出来たら面白そう。
@@ -11,12 +14,9 @@ pub struct App {
     //manage loop continue
     pub quit: bool,
 
-    //いま再生してるファイルの親ディレクトリ名がアルバム名であると仮定している。
+    //いま再生してるファイルの情報
     pub playing_album: Option<String>,
-
-    //現在再生しているファイルたちの名前の配列
     pub queue: Vec<String>,
-
     pub play_duration: Vec<Option<f64>>,
 
     volume: Float,
@@ -26,12 +26,15 @@ pub struct App {
     handle: MixerDeviceSink,
 
     pub player: Player,
+
+    pub theme: Style,
 }
 
 impl App {
     pub fn new() -> Result<Self> {
         let handle = rodio::DeviceSinkBuilder::open_default_sink()?;
         let player = rodio::Player::connect_new(handle.mixer());
+        let theme = Style::default().fg(Color::Gray);
 
         Ok(Self {
             quit: false,
@@ -41,6 +44,7 @@ impl App {
             volume: 1.0,
             handle,
             player,
+            theme,
         })
     }
 
@@ -122,11 +126,7 @@ impl App {
                 }
             };
 
-            self.queue.push(
-                path.file_name()
-                    .map(|f| f.to_string_lossy().into_owned())
-                    .unwrap(),
-            );
+            self.queue.push(Browser::path_to_name(path));
 
             self.play_duration
                 .push(source.total_duration().map(|d| d.as_secs_f64()));
