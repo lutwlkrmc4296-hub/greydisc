@@ -87,7 +87,7 @@ impl UI {
 
         self.render_explorer(browser, app, frame);
 
-        self.render_Infos(browser, app, playing_index, frame);
+        self.render_infos(browser, app, playing_index, frame);
 
         //content
 
@@ -121,7 +121,7 @@ impl UI {
         frame.render_stateful_widget(explorer, self.explorer_area, &mut browser.list_state);
     }
 
-    fn render_Infos(
+    fn render_infos(
         &self,
         browser: &mut Browser,
         app: &App,
