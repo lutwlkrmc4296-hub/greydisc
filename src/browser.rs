@@ -14,6 +14,9 @@ pub struct Browser {
 
     //画面に表示するファイル名(上限数は後で決める。)
     pub display: Vec<String>,
+
+    pub hover_filename: String,
+    pub current_dir_name: String,
 }
 impl Browser {
     //Browserにdefaultを生やせだのとかのwarnが出るので抑える。
@@ -21,15 +24,30 @@ impl Browser {
     pub fn new() -> Self {
         let current_dir = audio_dir().unwrap_or_else(|| home_dir().unwrap());
         let mut files = Browser::get_pathes(&current_dir);
+
         files.sort();
+
         let display = Browser::make_display(&files);
         let mut list_state = ListState::default();
         list_state.select(if files.is_empty() { None } else { Some(0) });
+
+        let current_dir_name = current_dir
+            .file_name()
+            .map(|p| p.to_string_lossy().into_owned())
+            .unwrap_or("!unknown filename!".to_string());
+
+        let hover_filename = match list_state.selected() {
+            Some(i) => display[i].clone(),
+            None => "Nothings here".to_string(),
+        };
+
         Self {
             current_dir,
             list_state,
             files,
             display,
+            current_dir_name,
+            hover_filename,
         }
     }
 
@@ -73,11 +91,19 @@ impl Browser {
     //when j is pressed
     pub fn down_select(&mut self) {
         self.list_state.select_next();
+        self.hover_filename = match self.list_state.selected() {
+            Some(i) => self.display[i].clone(),
+            None => "Nothings here".to_string(),
+        };
     }
 
     //when k is pressed
     pub fn up_select(&mut self) {
         self.list_state.select_previous();
+        self.hover_filename = match self.list_state.selected() {
+            Some(i) => self.display[i].clone(),
+            None => "Nothings here".to_string(),
+        };
     }
 
     //set displaying file name
@@ -95,6 +121,14 @@ impl Browser {
             .collect()
     }
 
+    //made by claude
+    //convert path to String
+    pub fn path_to_name(path: &Path) -> String {
+        path.file_name() // Option<&OsStr>
+            .map(|n| n.to_string_lossy().into_owned()) // Cow<str> -> String
+            .unwrap_or_default() // None なら空文字
+    }
+
     //-----------------private functions------------------------
 
     fn enter_dir(&mut self, path: &Path) {
@@ -107,6 +141,12 @@ impl Browser {
         self.files = Browser::get_pathes(&self.current_dir);
         self.sort();
         self.display = Browser::make_display(&self.files.clone());
+
+        self.current_dir_name = self
+            .current_dir
+            .file_name()
+            .map(|p| p.to_string_lossy().into_owned())
+            .unwrap_or("!unknown filename!".to_string());
     }
 
     fn get_pathes(path: &Path) -> Vec<PathBuf> {
@@ -141,13 +181,5 @@ impl Browser {
     fn sort(&mut self) {
         // i wanna make function to choose sort type
         self.files.sort();
-    }
-
-    //made by claude
-    //convert path to String
-    fn path_to_name(path: &Path) -> String {
-        path.file_name() // Option<&OsStr>
-            .map(|n| n.to_string_lossy().into_owned()) // Cow<str> -> String
-            .unwrap_or_default() // None なら空文字
     }
 }

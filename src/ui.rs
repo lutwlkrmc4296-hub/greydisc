@@ -1,8 +1,7 @@
 use ratatui::{
     Frame,
     layout::{Constraint, Layout, Rect},
-    macros::text,
-    style::{Color, Style},
+    style::Style,
     widgets::{Block, Gauge, List, Paragraph},
 };
 
@@ -24,7 +23,6 @@ pub struct UI {
     #[allow(dead_code)]
     file_info_area: Rect,
     footer_area: Rect,
-    theme: Style,
 }
 
 impl UI {
@@ -59,7 +57,6 @@ impl UI {
 
         //color theme
         //app.rsのほうが適してるかも
-        let theme = Style::default().fg(Color::Gray);
 
         Self {
             header_area,
@@ -73,7 +70,6 @@ impl UI {
             bar_area,
             file_info_area,
             footer_area,
-            theme,
         }
     }
 
@@ -81,72 +77,24 @@ impl UI {
     //レンダリングする内容をstructでまとめる?
     pub fn render(self, browser: &mut Browser, app: &mut App, frame: &mut Frame) {
         //ここ修正する。
-        let selected = browser.list_state.selected();
+        let playing_index = if app.player.empty() {
+            None
+        } else {
+            Some(app.queue.len() - app.player.len())
+        };
 
-        let filename = selected
-            .and_then(|i| browser.files.get(i))
-            .and_then(|p| p.file_name())
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_default();
+        self.render_header(app, frame);
 
-        let dir_name = browser
-            .current_dir
-            .file_name()
-            .map(|p| p.to_string_lossy().into_owned())
-            .unwrap_or("!unknown filename!".to_string());
+        self.render_explorer(browser, app, frame);
 
-        let filenames = browser.display.clone();
+        self.render_Infos(browser, app, playing_index, frame);
 
         //content
 
-        let explorer = List::new(filenames)
-            .block(Block::bordered().title(browser.current_dir.display().to_string()))
-            .style(self.theme)
-            .highlight_style(Style::new().reversed())
-            .highlight_symbol("> ")
-            .scroll_padding(4);
-
-        if app.player.empty() {
-            let infos = Paragraph::new(filename.clone())
-                .centered()
-                .block(Block::bordered().title(dir_name).border_style(self.theme));
-            frame.render_widget(infos, self.info_area);
-        } else {
-            let infos = Paragraph::new("").centered().block(
-                Block::bordered()
-                    .title(app.playing_album.clone().unwrap_or_default())
-                    .border_style(self.theme)
-                    .border_type(ratatui::widgets::BorderType::Thick),
-            );
-
-            let index = app.queue.len() - app.player.len();
-            let name = app.queue[index].clone();
-
-            let title = Paragraph::new(text!["\n", name]).centered();
-
-            let ratio = match app.play_duration[index] {
-                Some(d) if d != 0.0 => (app.player.get_pos().as_secs_f64() / d).clamp(0.0, 1.0),
-                _ => 0.0,
-            };
-            let bar = Gauge::default()
-                .block(Block::new().title("Playing"))
-                .gauge_style(Style::new().white().on_black())
-                .label("")
-                .ratio(ratio);
-
-            self.render_header(app, frame);
-
-            frame.render_widget(infos, self.info_area);
-            frame.render_widget(title, self.title_area);
-            frame.render_widget(bar, self.bar_area);
-        }
-
         let footer =
-            Paragraph::new("".to_string()).block(Block::bordered().border_style(self.theme));
+            Paragraph::new("".to_string()).block(Block::bordered().border_style(app.theme));
 
         //rendering
-
-        frame.render_stateful_widget(explorer, self.explorer_area, &mut browser.list_state);
 
         if browser.display.is_empty() {
             frame.render_widget(Paragraph::new("no files!").centered(), self.no_file_message);
@@ -157,8 +105,65 @@ impl UI {
 
     fn render_header(&self, app: &App, frame: &mut Frame) {
         let header = Paragraph::new(app.now_playing())
-            .block(Block::bordered().title("GrayDisc").border_style(self.theme));
+            .block(Block::bordered().title("GrayDisc").border_style(app.theme));
 
         frame.render_widget(header, self.header_area);
+    }
+
+    fn render_explorer(&self, browser: &mut Browser, app: &App, frame: &mut Frame) {
+        let explorer = List::new(browser.display.clone())
+            .block(Block::bordered().title(browser.current_dir_name.clone()))
+            .style(app.theme)
+            .highlight_style(Style::new().reversed())
+            .highlight_symbol("> ")
+            .scroll_padding(4);
+
+        frame.render_stateful_widget(explorer, self.explorer_area, &mut browser.list_state);
+    }
+
+    fn render_Infos(
+        &self,
+        browser: &mut Browser,
+        app: &App,
+        index: Option<usize>,
+        frame: &mut Frame,
+    ) {
+        if app.player.empty() {
+            let infos = Paragraph::new(browser.hover_filename.clone())
+                .centered()
+                .block(
+                    Block::bordered()
+                        .title(browser.current_dir_name.clone())
+                        .border_style(app.theme),
+                );
+            frame.render_widget(infos, self.info_area);
+        } else {
+            let infos = Paragraph::new("").centered().block(
+                Block::bordered()
+                    .title(app.playing_album.clone().unwrap_or_default())
+                    .border_style(app.theme)
+                    .border_type(ratatui::widgets::BorderType::Thick),
+            );
+
+            let ratio = match index {
+                Some(i) => match app.play_duration[i] {
+                    Some(d) if d != 0.0 => (app.player.get_pos().as_secs_f64() / d).clamp(0.0, 1.0),
+                    _ => 0.0,
+                },
+                None => 0.0,
+            };
+            let bar = Gauge::default()
+                .block(Block::new().title("Playing"))
+                .gauge_style(Style::new().white().on_black())
+                .label("")
+                .ratio(ratio);
+
+            self.render_header(app, frame);
+            self.render_explorer(browser, app, frame);
+
+            frame.render_widget(infos, self.info_area);
+            frame.render_widget(app.playing_filename.clone(), self.title_area);
+            frame.render_widget(bar, self.bar_area);
+        }
     }
 }

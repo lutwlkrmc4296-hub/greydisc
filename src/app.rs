@@ -17,6 +17,7 @@ pub struct App {
     //いま再生してるファイルの情報
     pub playing_album: Option<String>,
     pub queue: Vec<String>,
+    pub playing_filename: Option<String>,
     pub play_duration: Vec<Option<f64>>,
 
     volume: Float,
@@ -39,6 +40,7 @@ impl App {
         Ok(Self {
             quit: false,
             playing_album: None,
+            playing_filename: None,
             queue: vec![],
             play_duration: vec![],
             volume: 1.0,
