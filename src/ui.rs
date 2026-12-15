@@ -112,7 +112,7 @@ impl UI {
 
     fn render_explorer(&self, browser: &mut Browser, app: &App, frame: &mut Frame) {
         let explorer = List::new(browser.display.clone())
-            .block(Block::bordered().title(browser.current_dir_name.clone()))
+            .block(Block::bordered().title(browser.current_dir.to_string_lossy().into_owned()))
             .style(app.theme)
             .highlight_style(Style::new().reversed())
             .highlight_symbol("> ")
