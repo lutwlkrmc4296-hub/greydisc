@@ -12,7 +12,7 @@ pub struct Browser {
     //current_dirのファイルパスをまとめとくやつ
     pub files: Vec<PathBuf>,
 
-    //画面に表示するファイル名(上限数は後で決める。)
+    //画面に表示するファイル名
     pub display: Vec<String>,
 
     pub hover_filename: String,
@@ -53,10 +53,21 @@ impl Browser {
 
     //when h is pressed
     pub fn back_dir(&mut self) {
+        let mut index = 0;
+
         if let Some(parent) = self.current_dir.parent() {
+            let mut tmp_file = Browser::get_pathes(parent);
+            tmp_file.sort();
+
+            index = tmp_file
+                .iter()
+                .position(|p| *p == self.current_dir)
+                .unwrap_or(0);
+
             self.current_dir = parent.to_path_buf();
-            self.move_dir();
         }
+
+        self.move_dir(index);
     }
 
     //when l, enter is pressed
@@ -127,11 +138,18 @@ impl Browser {
 
     fn enter_dir(&mut self, path: &Path) {
         self.current_dir = path.to_path_buf();
-        self.move_dir();
+        self.move_dir(0);
     }
 
-    fn move_dir(&mut self) {
-        self.list_state.select_first();
+    fn move_dir(&mut self, index: usize) {
+        let selected = if self.files.is_empty() {
+            None
+        } else {
+            Some(index.min(self.files.len() - 1))
+        };
+
+        self.list_state.select(selected);
+
         self.files = Browser::get_pathes(&self.current_dir);
         self.sort();
         self.display = Browser::make_display(&self.files.clone());
@@ -144,16 +162,12 @@ impl Browser {
     }
 
     fn change_cursor(&mut self) {
-        self.hover_filename = match self.list_state.selected() {
-            Some(i) => {
-                if i > self.display.len() - 1 {
-                    self.display[self.display.len() - 1].clone()
-                } else {
-                    self.display[i].clone()
-                }
-            }
-            None => "Nothings here".to_string(),
-        };
+        self.hover_filename = self
+            .list_state
+            .selected()
+            .and_then(|i| self.display.get(i).or_else(|| self.display.last()))
+            .cloned()
+            .unwrap_or_else(|| "Nothings here".to_string());
     }
 
     fn get_pathes(path: &Path) -> Vec<PathBuf> {
