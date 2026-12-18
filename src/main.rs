@@ -1,15 +1,10 @@
 //modules
 pub mod app;
-
-pub mod event;
-
-pub mod tui;
-
-pub mod ui;
-
-pub mod key;
-
 pub mod browser;
+pub mod event;
+pub mod key;
+pub mod tui;
+pub mod ui;
 
 //------------------------------------
 //use crates
@@ -53,10 +48,6 @@ fn main() -> Result<()> {
             Event::Key(key_event) => key::key_event(&mut browser, &mut app, key_event),
             Event::Mouse(_) => {}
             Event::Resize(_, _) => {}
-        }
-
-        if app.player.empty() {
-            app.abandon();
         }
     }
 

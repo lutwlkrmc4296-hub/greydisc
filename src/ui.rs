@@ -76,18 +76,11 @@ impl UI {
     //ここ整理したい。
     //レンダリングする内容をstructでまとめる?
     pub fn render(self, browser: &mut Browser, app: &mut App, frame: &mut Frame) {
-        //ここ修正する。
-        let playing_index = if app.player.empty() {
-            None
-        } else {
-            Some(app.queue.len() - app.player.len())
-        };
-
         self.render_header(app, frame);
 
         self.render_explorer(browser, app, frame);
 
-        self.render_infos(browser, app, playing_index, frame);
+        self.render_infos(browser, app, frame);
 
         //content
 
@@ -121,13 +114,7 @@ impl UI {
         frame.render_stateful_widget(explorer, self.explorer_area, &mut browser.list_state);
     }
 
-    fn render_infos(
-        &self,
-        browser: &mut Browser,
-        app: &App,
-        index: Option<usize>,
-        frame: &mut Frame,
-    ) {
+    fn render_infos(&self, browser: &mut Browser, app: &App, frame: &mut Frame) {
         if app.player.empty() {
             let infos = Paragraph::new(browser.hover_filename.clone())
                 .centered()
@@ -145,8 +132,8 @@ impl UI {
                     .border_type(ratatui::widgets::BorderType::Thick),
             );
 
-            let ratio = match index {
-                Some(i) => match app.play_duration[i] {
+            let ratio = match app.playing_index {
+                Some(_) => match app.play_duration {
                     Some(d) if d != 0.0 => (app.player.get_pos().as_secs_f64() / d).clamp(0.0, 1.0),
                     _ => 0.0,
                 },
