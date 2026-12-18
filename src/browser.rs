@@ -142,6 +142,10 @@ impl Browser {
     }
 
     fn move_dir(&mut self, index: usize) {
+        self.files = Browser::get_pathes(&self.current_dir);
+        self.sort();
+        self.display = Browser::make_display(&self.files.clone());
+
         let selected = if self.files.is_empty() {
             None
         } else {
@@ -149,10 +153,6 @@ impl Browser {
         };
 
         self.list_state.select(selected);
-
-        self.files = Browser::get_pathes(&self.current_dir);
-        self.sort();
-        self.display = Browser::make_display(&self.files.clone());
 
         self.current_dir_name = self
             .current_dir
