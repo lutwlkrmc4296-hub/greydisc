@@ -19,7 +19,6 @@ pub struct App {
     pub playing_files: Vec<PathBuf>,
     pub playing_album: Option<String>,
     pub playing_index: Option<usize>,
-    pub playing_filename: Option<String>,
     pub play_duration: Option<f64>,
 
     volume: Float,
@@ -48,7 +47,6 @@ impl App {
             playing_files: vec![],
             playing_album: None,
             playing_index: None,
-            playing_filename: None,
             play_duration: None,
             volume: 1.0,
             handle,
@@ -131,8 +129,9 @@ impl App {
 
             let file = match File::open(path) {
                 Ok(path) => path,
-                Err(_) => {
+                Err(e) => {
                     //file open error
+                    self.display_message(&format!("Error! : file open error. {e}"));
                     return;
                 }
             };
@@ -142,15 +141,31 @@ impl App {
 
             let source = match rodio::Decoder::try_from(file) {
                 Ok(source) => source,
-                Err(_) => {
+                Err(e) => {
                     //decoding error
+                    self.display_message(&format!("Error! : decoding error. {e}"));
                     return;
                 }
             };
 
             self.play_duration = source.total_duration().map(|d| d.as_secs_f64());
+
+            if let Some(i) = self.playing_index {
+                self.display_message(&format!("Start playing:{}", self.queue[i]));
+            };
             self.player.append(source);
             self.player.play();
         }
+    }
+
+    pub fn display_message(&mut self, message: &str) {
+        const MESSAGE_LIMIT: usize = 4;
+
+        if self.message.len() >= MESSAGE_LIMIT {
+            //4行を超えたら古いメッセージから消えてほしい
+            self.message.remove(0);
+        }
+
+        self.message.push(message.to_string());
     }
 }

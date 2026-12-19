@@ -33,7 +33,7 @@ impl UI {
         let [header_area, body_area, footer_area] = Layout::vertical([
             Constraint::Length(3),
             Constraint::Fill(1),
-            Constraint::Length(5),
+            Constraint::Length(6),
         ])
         .areas(frame.area());
 
@@ -85,13 +85,9 @@ impl UI {
         //content
 
         let footer =
-            Paragraph::new("".to_string()).block(Block::bordered().border_style(app.theme));
+            List::new(app.message.clone()).block(Block::bordered().title("Message".to_string()));
 
         //rendering
-
-        if browser.display.is_empty() {
-            frame.render_widget(Paragraph::new("no files!").centered(), self.no_file_message);
-        }
 
         frame.render_widget(footer, self.footer_area);
     }
@@ -111,46 +107,51 @@ impl UI {
             .highlight_symbol("> ")
             .scroll_padding(4);
 
+        if browser.display.is_empty() {
+            frame.render_widget(Paragraph::new("no files!").centered(), self.no_file_message);
+        }
+
         frame.render_stateful_widget(explorer, self.explorer_area, &mut browser.list_state);
     }
 
     fn render_infos(&self, browser: &mut Browser, app: &App, frame: &mut Frame) {
-        if app.player.empty() {
-            let infos = Paragraph::new(browser.hover_filename.clone())
-                .centered()
-                .block(
+        match app.playing_index {
+            Some(i) => {
+                let infos = Paragraph::new("").centered().block(
                     Block::bordered()
-                        .title(browser.current_dir_name.clone())
-                        .border_style(app.theme),
+                        .title(app.playing_album.clone().unwrap_or_default())
+                        .border_style(app.theme)
+                        .border_type(ratatui::widgets::BorderType::Thick),
                 );
-            frame.render_widget(infos, self.info_area);
-        } else {
-            let infos = Paragraph::new("").centered().block(
-                Block::bordered()
-                    .title(app.playing_album.clone().unwrap_or_default())
-                    .border_style(app.theme)
-                    .border_type(ratatui::widgets::BorderType::Thick),
-            );
 
-            let ratio = match app.playing_index {
-                Some(_) => match app.play_duration {
+                let ratio = match app.play_duration {
                     Some(d) if d != 0.0 => (app.player.get_pos().as_secs_f64() / d).clamp(0.0, 1.0),
                     _ => 0.0,
-                },
-                None => 0.0,
-            };
-            let bar = Gauge::default()
-                .block(Block::new().title("Playing"))
-                .gauge_style(Style::new().white().on_black())
-                .label("")
-                .ratio(ratio);
+                };
 
-            self.render_header(app, frame);
-            self.render_explorer(browser, app, frame);
+                let bar = Gauge::default()
+                    .block(Block::new().title("Playing"))
+                    .gauge_style(Style::new().white().on_black())
+                    .label("")
+                    .ratio(ratio);
 
-            frame.render_widget(infos, self.info_area);
-            frame.render_widget(app.playing_filename.clone(), self.title_area);
-            frame.render_widget(bar, self.bar_area);
+                self.render_header(app, frame);
+                self.render_explorer(browser, app, frame);
+
+                frame.render_widget(infos, self.info_area);
+                frame.render_widget(app.queue[i].clone(), self.title_area);
+                frame.render_widget(bar, self.bar_area);
+            }
+            None => {
+                let infos = Paragraph::new(browser.hover_filename.clone())
+                    .centered()
+                    .block(
+                        Block::bordered()
+                            .title(browser.current_dir_name.clone())
+                            .border_style(app.theme),
+                    );
+                frame.render_widget(infos, self.info_area);
+            }
         }
     }
 }
