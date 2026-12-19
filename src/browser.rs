@@ -95,7 +95,7 @@ impl Browser {
                 .file_name()
                 .map(|p| p.to_string_lossy().to_string());
 
-            app.play(&self.files, i);
+            app.set_player(&self.files, i);
         }
     }
 

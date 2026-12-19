@@ -49,6 +49,20 @@ fn main() -> Result<()> {
             Event::Mouse(_) => {}
             Event::Resize(_, _) => {}
         }
+
+        if app.player.empty() {
+            if let Some(i) = app.playing_index
+                && i >= app.playing_files.len() - 1
+            {
+                app.abandon();
+            }
+
+            app.play_next();
+
+            if let Some(i) = app.playing_index {
+                app.playing_index = Some(i);
+            }
+        }
     }
 
     app.abandon();

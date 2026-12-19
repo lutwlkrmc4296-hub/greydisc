@@ -15,8 +15,9 @@ pub struct App {
     pub quit: bool,
 
     //いま再生してるファイルの情報
-    pub playing_album: Option<String>,
     pub queue: Vec<String>,
+    pub playing_files: Vec<PathBuf>,
+    pub playing_album: Option<String>,
     pub playing_index: Option<usize>,
     pub playing_filename: Option<String>,
     pub play_duration: Option<f64>,
@@ -30,6 +31,8 @@ pub struct App {
     pub player: Player,
 
     pub theme: Style,
+
+    pub message: Vec<String>,
 }
 
 impl App {
@@ -37,18 +40,21 @@ impl App {
         let handle = rodio::DeviceSinkBuilder::open_default_sink()?;
         let player = rodio::Player::connect_new(handle.mixer());
         let theme = Style::default().fg(Color::Gray);
+        let message = vec!["app started successfully".to_string()];
 
         Ok(Self {
             quit: false,
-            playing_album: None,
-            playing_filename: None,
             queue: vec![],
+            playing_files: vec![],
+            playing_album: None,
             playing_index: None,
+            playing_filename: None,
             play_duration: None,
             volume: 1.0,
             handle,
             player,
             theme,
+            message,
         })
     }
 
@@ -72,6 +78,7 @@ impl App {
     //when b is pressed
     pub fn abandon(&mut self) {
         self.queue = vec![];
+        self.playing_files = vec![];
         self.playing_index = None;
         self.play_duration = None;
         self.player.clear();
@@ -93,15 +100,14 @@ impl App {
 
     //get the name of playing file
     pub fn now_playing(&self) -> String {
-        if self.player.len() == 0 {
-            return "Pick your music for today!".to_string();
+        match self.playing_index {
+            Some(i) => self.queue[i].to_string(),
+            None => "Pick your music for today!".to_string(),
         }
-
-        self.queue[self.queue.len() - self.player.len()].clone()
     }
 
     //when l is pressed on file
-    pub fn play(&mut self, files: &[PathBuf], index: usize) {
+    pub fn set_player(&mut self, files: &[PathBuf], index: usize) {
         //情報を流し込むようなデザインにしたい。案はない。
         //パイプから名前を入れて表示する的な。
 
@@ -109,21 +115,19 @@ impl App {
         //読み込んだファイルがエラーだと曲が消えたまま
         //エラーだったら今再生してる曲を再生したままにしたい。
         self.abandon();
-        self.playing_index = Some(0);
 
         //indexは選んだファイルの位置
-        for path in &files[index..] {
+
+        for path in &files[0..] {
+            self.playing_files.push(path.to_path_buf());
             self.queue.push(Browser::path_to_name(path));
         }
-
-        self.player.play();
+        self.playing_index = Some(index);
     }
 
-    pub fn play_next(&mut self, browser: Browser) {
-        if !self.queue.is_empty()
-            && let Some(i) = self.playing_index
-        {
-            let path = &browser.files[i];
+    pub fn play_next(&mut self) {
+        if let Some(i) = self.playing_index {
+            let path = &self.playing_files[i];
 
             let file = match File::open(path) {
                 Ok(path) => path,
@@ -138,8 +142,8 @@ impl App {
 
             let source = match rodio::Decoder::try_from(file) {
                 Ok(source) => source,
-                Err(e) => {
-                    println!("decode failed: {:?}: {e} / {e:?}", path);
+                Err(_) => {
+                    //decoding error
                     return;
                 }
             };
