@@ -57,11 +57,10 @@ fn main() -> Result<()> {
                 app.abandon();
             }
 
-            app.play_next();
-
             if let Some(i) = app.playing_index {
-                app.playing_index = Some(i);
+                app.playing_index = Some(i + 1);
             }
+            app.play_next();
         }
     }
 

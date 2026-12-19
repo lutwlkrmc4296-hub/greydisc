@@ -3,7 +3,7 @@ use color_eyre::eyre::Result;
 
 use ratatui::style::{Color, Style};
 use rodio::{Float, MixerDeviceSink, Player, Source};
-use std::{fs::File, path::PathBuf, vec};
+use std::{fs::File, path::PathBuf, thread, time::Duration, vec};
 
 use crate::browser::Browser;
 
@@ -68,7 +68,19 @@ impl App {
     pub fn pause(&self) {
         if self.player.is_paused() {
             self.player.play();
+            let mut tmp = 0.0;
+            while tmp < self.volume {
+                tmp = (tmp + 0.01).min(self.volume);
+                self.player.set_volume(tmp);
+                thread::sleep(Duration::from_millis(1));
+            }
         } else {
+            let mut tmp = self.player.volume();
+            while tmp > 0.0 {
+                tmp = (tmp - 0.01).max(0.0);
+                self.player.set_volume(tmp);
+                thread::sleep(Duration::from_millis(1));
+            }
             self.player.pause();
         }
     }
@@ -121,6 +133,7 @@ impl App {
             self.queue.push(Browser::path_to_name(path));
         }
         self.playing_index = Some(index);
+        self.play_next();
     }
 
     pub fn play_next(&mut self) {
