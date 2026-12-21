@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use ratatui::{
     Frame,
     layout::{Constraint, Layout, Rect},
@@ -20,7 +22,6 @@ pub struct UI {
     #[allow(dead_code)]
     jacket_area: Rect,
     bar_area: Rect,
-    #[allow(dead_code)]
     file_info_area: Rect,
     footer_area: Rect,
 }
@@ -48,15 +49,12 @@ impl UI {
 
         let [title_area, jacket_area, bar_area, file_info_area] = Layout::vertical([
             Constraint::Length(3),
-            Constraint::Fill(3),
+            Constraint::Fill(1),
             Constraint::Length(2),
             Constraint::Length(3),
         ])
         .margin(3)
         .areas(inner_info);
-
-        //color theme
-        //app.rsのほうが適してるかも
 
         Self {
             header_area,
@@ -82,19 +80,14 @@ impl UI {
 
         self.render_infos(browser, app, frame);
 
+        self.render_footer(app, frame);
+
         //content
-
-        let footer =
-            List::new(app.message.clone()).block(Block::bordered().title("Message".to_string()));
-
-        //rendering
-
-        frame.render_widget(footer, self.footer_area);
     }
 
     fn render_header(&self, app: &App, frame: &mut Frame) {
         let header = Paragraph::new(app.now_playing())
-            .block(Block::bordered().title("GrayDisc").border_style(app.theme));
+            .block(Block::bordered().title("GreyDisc").border_style(app.theme));
 
         frame.render_widget(header, self.header_area);
     }
@@ -119,13 +112,18 @@ impl UI {
             Some(i) => {
                 let infos = Paragraph::new("").centered().block(
                     Block::bordered()
-                        .title(app.playing_album.clone().unwrap_or_default())
+                        .title(
+                            app.playing_album
+                                .clone()
+                                .unwrap_or("Unknown Album".to_string()),
+                        )
                         .border_style(app.theme)
                         .border_type(ratatui::widgets::BorderType::Thick),
                 );
-
                 let ratio = match app.play_duration {
-                    Some(d) if d != 0.0 => (app.player.get_pos().as_secs_f64() / d).clamp(0.0, 1.0),
+                    Some(d) if d.as_secs_f64() != 0.0 => {
+                        (app.player.get_pos().as_secs_f64() / d.as_secs_f64()).clamp(0.0, 1.0)
+                    }
                     _ => 0.0,
                 };
 
@@ -135,12 +133,18 @@ impl UI {
                     .label("")
                     .ratio(ratio);
 
-                self.render_header(app, frame);
-                self.render_explorer(browser, app, frame);
+                let position = Some(app.player.get_pos());
+
+                let file_info = Paragraph::new(format!(
+                    "{:} / {}",
+                    UI::fmt(&position),
+                    UI::fmt(&app.play_duration)
+                ));
 
                 frame.render_widget(infos, self.info_area);
                 frame.render_widget(app.queue[i].clone(), self.title_area);
                 frame.render_widget(bar, self.bar_area);
+                frame.render_widget(file_info, self.file_info_area);
             }
             None => {
                 let infos = Paragraph::new(browser.hover_filename.clone())
@@ -152,6 +156,28 @@ impl UI {
                     );
                 frame.render_widget(infos, self.info_area);
             }
+        }
+    }
+
+    fn render_footer(&self, app: &App, frame: &mut Frame) {
+        let footer =
+            List::new(app.message.clone()).block(Block::bordered().title("Message".to_string()));
+
+        //rendering
+
+        frame.render_widget(footer, self.footer_area);
+    }
+
+    fn fmt(duration: &Option<Duration>) -> String {
+        //曲の長さを--:--表記にしてくれるやつ
+
+        match duration {
+            Some(d) => {
+                let minute = d.as_secs() / 60;
+                let second = d.as_secs() % 60;
+                format!("{:}:{:02}", minute, second)
+            }
+            None => "--:--".to_string(),
         }
     }
 }

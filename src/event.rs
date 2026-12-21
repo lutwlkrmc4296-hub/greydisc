@@ -56,7 +56,7 @@ impl EventHandler {
                             CrosstermEvent::Mouse(e) => sender.send(Event::Mouse(e)),
                             CrosstermEvent::Resize(w, h) => sender.send(Event::Resize(w, h)),
                             CrosstermEvent::FocusGained | CrosstermEvent::FocusLost => Ok(()), // ignore focus change events
-                            _e => unimplemented!("{_e:#?}"),
+                            _e => Ok(()),
                         }
                         .expect("failed to send terminal event")
                     }

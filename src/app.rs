@@ -19,7 +19,7 @@ pub struct App {
     pub playing_files: Vec<PathBuf>,
     pub playing_album: Option<String>,
     pub playing_index: Option<usize>,
-    pub play_duration: Option<f64>,
+    pub play_duration: Option<Duration>,
 
     volume: Float,
 
@@ -36,7 +36,8 @@ pub struct App {
 
 impl App {
     pub fn new() -> Result<Self> {
-        let handle = rodio::DeviceSinkBuilder::open_default_sink()?;
+        let mut handle = rodio::DeviceSinkBuilder::open_default_sink()?;
+        handle.log_on_drop(false);
         let player = rodio::Player::connect_new(handle.mixer());
         let theme = Style::default().fg(Color::Gray);
         let message = vec!["app started successfully".to_string()];
@@ -67,19 +68,22 @@ impl App {
     //when space is pressed
     pub fn pause(&self) {
         if self.player.is_paused() {
+            self.player.set_volume(0.0);
             self.player.play();
             let mut tmp = 0.0;
+            let prop = self.volume / 10.0;
             while tmp < self.volume {
-                tmp = (tmp + 0.01).min(self.volume);
+                tmp = (tmp + prop * prop).min(self.volume);
                 self.player.set_volume(tmp);
-                thread::sleep(Duration::from_millis(1));
+                thread::sleep(Duration::from_millis(2));
             }
         } else {
             let mut tmp = self.player.volume();
+            let prop = self.player.volume() / 10.0;
             while tmp > 0.0 {
-                tmp = (tmp - 0.01).max(0.0);
+                tmp = (tmp - prop * prop).max(0.0);
                 self.player.set_volume(tmp);
-                thread::sleep(Duration::from_millis(1));
+                thread::sleep(Duration::from_millis(2));
             }
             self.player.pause();
         }
@@ -92,6 +96,7 @@ impl App {
         self.playing_index = None;
         self.play_duration = None;
         self.player.clear();
+        self.display_message("queue reset");
     }
 
     //when n is pressed
@@ -161,7 +166,7 @@ impl App {
                 }
             };
 
-            self.play_duration = source.total_duration().map(|d| d.as_secs_f64());
+            self.play_duration = source.total_duration();
 
             if let Some(i) = self.playing_index {
                 self.display_message(&format!("Start playing:{}", self.queue[i]));
