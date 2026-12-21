@@ -9,43 +9,39 @@ use ratatui::{
 
 use crate::{app::App, browser::Browser};
 
-pub struct UI {
+pub struct Ui {
     header_area: Rect,
     #[allow(dead_code)]
     body_area: Rect,
     explorer_area: Rect,
-    info_area: Rect,
+    player_area: Rect,
     no_file_message: Rect,
-    #[allow(dead_code)]
-    inner_info: Rect,
     title_area: Rect,
     #[allow(dead_code)]
     jacket_area: Rect,
     bar_area: Rect,
     file_info_area: Rect,
-    footer_area: Rect,
+    command_area: Rect,
 }
 
-impl UI {
+impl Ui {
     pub fn new(frame: &Frame) -> Self {
         //area setting
         let block = Block::new();
 
-        let [header_area, body_area, footer_area] = Layout::vertical([
+        let [header_area, body_area, command_area] = Layout::vertical([
             Constraint::Length(3),
             Constraint::Fill(1),
             Constraint::Length(6),
         ])
         .areas(frame.area());
 
-        let [explorer_area, info_area] =
+        let [explorer_area, player_area] =
             Layout::horizontal([Constraint::Fill(3), Constraint::Fill(4)]).areas(body_area);
 
         let no_file_message = block
             .inner(explorer_area)
             .centered_vertically(Constraint::Length(1));
-
-        let inner_info = block.inner(info_area);
 
         let [title_area, jacket_area, bar_area, file_info_area] = Layout::vertical([
             Constraint::Length(3),
@@ -54,33 +50,31 @@ impl UI {
             Constraint::Length(3),
         ])
         .margin(3)
-        .areas(inner_info);
+        .areas(player_area);
 
         Self {
             header_area,
             body_area,
             explorer_area,
-            info_area,
+            player_area,
             no_file_message,
-            inner_info,
             title_area,
             jacket_area,
             bar_area,
             file_info_area,
-            footer_area,
+            command_area,
         }
     }
 
     //ここ整理したい。
-    //レンダリングする内容をstructでまとめる?
     pub fn render(self, browser: &mut Browser, app: &mut App, frame: &mut Frame) {
         self.render_header(app, frame);
 
         self.render_explorer(browser, app, frame);
 
-        self.render_infos(browser, app, frame);
+        self.render_player(browser, app, frame);
 
-        self.render_footer(app, frame);
+        self.render_command(app, frame);
 
         //content
     }
@@ -107,7 +101,7 @@ impl UI {
         frame.render_stateful_widget(explorer, self.explorer_area, &mut browser.list_state);
     }
 
-    fn render_infos(&self, browser: &mut Browser, app: &App, frame: &mut Frame) {
+    fn render_player(&self, browser: &mut Browser, app: &App, frame: &mut Frame) {
         match app.playing_index {
             Some(i) => {
                 let infos = Paragraph::new("").centered().block(
@@ -137,11 +131,11 @@ impl UI {
 
                 let file_info = Paragraph::new(format!(
                     "{:} / {}",
-                    UI::fmt(&position),
-                    UI::fmt(&app.play_duration)
+                    Ui::fmt(&position),
+                    Ui::fmt(&app.play_duration)
                 ));
 
-                frame.render_widget(infos, self.info_area);
+                frame.render_widget(infos, self.player_area);
                 frame.render_widget(app.queue[i].clone(), self.title_area);
                 frame.render_widget(bar, self.bar_area);
                 frame.render_widget(file_info, self.file_info_area);
@@ -154,18 +148,18 @@ impl UI {
                             .title(browser.current_dir_name.clone())
                             .border_style(app.theme),
                     );
-                frame.render_widget(infos, self.info_area);
+                frame.render_widget(infos, self.player_area);
             }
         }
     }
 
-    fn render_footer(&self, app: &App, frame: &mut Frame) {
+    fn render_command(&self, app: &App, frame: &mut Frame) {
         let footer =
             List::new(app.message.clone()).block(Block::bordered().title("Message".to_string()));
 
         //rendering
 
-        frame.render_widget(footer, self.footer_area);
+        frame.render_widget(footer, self.command_area);
     }
 
     fn fmt(duration: &Option<Duration>) -> String {

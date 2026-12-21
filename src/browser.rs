@@ -159,6 +159,8 @@ impl Browser {
             .file_name()
             .map(|p| p.to_string_lossy().into_owned())
             .unwrap_or("!unknown filename!".to_string());
+
+        self.change_cursor();
     }
 
     fn change_cursor(&mut self) {
