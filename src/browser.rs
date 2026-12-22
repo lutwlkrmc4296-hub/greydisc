@@ -1,9 +1,12 @@
 use dirs::{audio_dir, home_dir};
+use natord::{self, compare};
 use ratatui::widgets::ListState;
 use std::path::{Path, PathBuf};
 
-use crate::app::App;
-
+use crate::{
+    app::App,
+    browser::SortType::{Natord, Std},
+};
 pub struct Browser {
     pub current_dir: PathBuf,
     //カーソルを合わせてるファイル
@@ -17,6 +20,8 @@ pub struct Browser {
 
     pub hover_filename: String,
     pub current_dir_name: String,
+
+    pub sort_type: SortType,
 }
 impl Browser {
     //Browserにdefaultを生やせだのとかのwarnが出るので抑える。
@@ -48,6 +53,7 @@ impl Browser {
             display,
             current_dir_name,
             hover_filename,
+            sort_type: Natord,
         }
     }
 
@@ -134,6 +140,15 @@ impl Browser {
             .unwrap_or_default() // None なら空文字
     }
 
+    pub fn change_sort(&mut self) {
+        if self.sort_type == Natord {
+            self.sort_type = Std
+        } else {
+            self.sort_type = Natord
+        }
+        self.sort();
+    }
+
     //-----------------private functions------------------------
 
     fn enter_dir(&mut self, path: &Path) {
@@ -202,7 +217,21 @@ impl Browser {
     }
 
     fn sort(&mut self) {
-        // i wanna make function to choose sort type
-        self.files.sort();
+        //ソートタイプを変更できる機能とかよさそう。
+
+        match self.sort_type {
+            Natord => self.files.sort_by(|a, b| {
+                let a_name = a.file_name().unwrap_or_default().to_string_lossy();
+                let b_name = b.file_name().unwrap_or_default().to_string_lossy();
+                compare(&a_name, &b_name)
+            }),
+            Std => self.files.sort(),
+        }
     }
+}
+
+#[derive(PartialEq)]
+pub enum SortType {
+    Natord,
+    Std,
 }

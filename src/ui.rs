@@ -3,17 +3,24 @@ use std::time::Duration;
 use ratatui::{
     Frame,
     layout::{Constraint, Layout, Rect},
-    style::Style,
-    widgets::{Block, Gauge, List, Paragraph},
+    style::{Color, Style, Stylize},
+    widgets::{Block, BorderType, Gauge, List, Paragraph},
 };
 
-use crate::{app::App, browser::Browser};
+use crate::{
+    app::App,
+    browser::{
+        Browser,
+        SortType::{Natord, Std},
+    },
+};
 
 pub struct Ui {
     header_area: Rect,
     #[allow(dead_code)]
     body_area: Rect,
     explorer_area: Rect,
+    sort_type_area: Rect,
     player_area: Rect,
     no_file_message: Rect,
     title_area: Rect,
@@ -29,8 +36,9 @@ impl Ui {
         //area setting
         let block = Block::new();
 
-        let [header_area, body_area, command_area] = Layout::vertical([
+        let [header_area, blank_area, body_area, command_area] = Layout::vertical([
             Constraint::Length(3),
+            Constraint::Length(1),
             Constraint::Fill(1),
             Constraint::Length(6),
         ])
@@ -52,10 +60,14 @@ impl Ui {
         .margin(3)
         .areas(player_area);
 
+        let [sort_type_area, _spacer] =
+            Layout::horizontal([Constraint::Fill(2), Constraint::Fill(3)]).areas(blank_area);
+
         Self {
             header_area,
             body_area,
             explorer_area,
+            sort_type_area,
             player_area,
             no_file_message,
             title_area,
@@ -68,6 +80,10 @@ impl Ui {
 
     //ここ整理したい。
     pub fn render(self, browser: &mut Browser, app: &mut App, frame: &mut Frame) {
+        //背景色が時間経過で微妙に変わるとか。
+        let bg = Block::new().bg(Color::Rgb(27, 29, 33));
+        frame.render_widget(bg, frame.area());
+
         self.render_header(app, frame);
 
         self.render_explorer(browser, app, frame);
@@ -80,15 +96,24 @@ impl Ui {
     }
 
     fn render_header(&self, app: &App, frame: &mut Frame) {
-        let header = Paragraph::new(app.now_playing())
-            .block(Block::bordered().title("GreyDisc").border_style(app.theme));
+        let header = Paragraph::new(app.now_playing()).style(app.theme).block(
+            Block::bordered()
+                .title("GreyDisc")
+                .border_style(app.theme)
+                .border_type(BorderType::Rounded)
+                .title_style(app.theme),
+        );
 
         frame.render_widget(header, self.header_area);
     }
 
     fn render_explorer(&self, browser: &mut Browser, app: &App, frame: &mut Frame) {
         let explorer = List::new(browser.display.clone())
-            .block(Block::bordered().title(browser.current_dir.to_string_lossy().into_owned()))
+            .block(
+                Block::bordered()
+                    .title(browser.current_dir.to_string_lossy().into_owned())
+                    .border_type(BorderType::Rounded),
+            )
             .style(app.theme)
             .highlight_style(Style::new().reversed())
             .highlight_symbol("> ")
@@ -97,6 +122,13 @@ impl Ui {
         if browser.display.is_empty() {
             frame.render_widget(Paragraph::new("no files!").centered(), self.no_file_message);
         }
+
+        let sort = match browser.sort_type {
+            Natord => Paragraph::new("SortType:Natord").right_aligned(),
+            Std => Paragraph::new("SortType:Std").right_aligned(),
+        };
+
+        frame.render_widget(sort, self.sort_type_area);
 
         frame.render_stateful_widget(explorer, self.explorer_area, &mut browser.list_state);
     }
@@ -111,8 +143,7 @@ impl Ui {
                                 .clone()
                                 .unwrap_or("Unknown Album".to_string()),
                         )
-                        .border_style(app.theme)
-                        .border_type(ratatui::widgets::BorderType::Thick),
+                        .border_style(app.theme),
                 );
                 let ratio = match app.play_duration {
                     Some(d) if d.as_secs_f64() != 0.0 => {
@@ -142,11 +173,14 @@ impl Ui {
             }
             None => {
                 let infos = Paragraph::new(browser.hover_filename.clone())
+                    .style(app.theme)
                     .centered()
                     .block(
                         Block::bordered()
                             .title(browser.current_dir_name.clone())
-                            .border_style(app.theme),
+                            .border_style(app.theme)
+                            .border_type(BorderType::Rounded)
+                            .title_style(app.theme),
                     );
                 frame.render_widget(infos, self.player_area);
             }
@@ -154,12 +188,17 @@ impl Ui {
     }
 
     fn render_command(&self, app: &App, frame: &mut Frame) {
-        let footer =
-            List::new(app.message.clone()).block(Block::bordered().title("Message".to_string()));
+        let message = List::new(app.message.clone()).style(app.theme).block(
+            Block::bordered()
+                .title("Message".to_string())
+                .title_style(app.theme)
+                .border_style(app.theme)
+                .border_type(BorderType::Double),
+        );
 
         //rendering
 
-        frame.render_widget(footer, self.command_area);
+        frame.render_widget(message, self.command_area);
     }
 
     fn fmt(duration: &Option<Duration>) -> String {

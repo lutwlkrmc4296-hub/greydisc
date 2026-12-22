@@ -19,6 +19,7 @@ pub fn key_event(browser: &mut Browser, app: &mut App, key_event: KeyEvent) {
         KeyCode::Char('j') => browser.down_select(),
         KeyCode::Char('k') => browser.up_select(),
         KeyCode::Char('l') | KeyCode::Enter => browser.selected(app),
+        KeyCode::Char('s') => browser.change_sort(),
 
         _ => {}
     };

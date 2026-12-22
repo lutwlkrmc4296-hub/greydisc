@@ -39,7 +39,7 @@ impl App {
         let mut handle = rodio::DeviceSinkBuilder::open_default_sink()?;
         handle.log_on_drop(false);
         let player = rodio::Player::connect_new(handle.mixer());
-        let theme = Style::default().fg(Color::Gray);
+        let theme = Style::default().fg(Color::Rgb(232, 236, 255));
         let message = vec!["app started successfully".to_string()];
 
         Ok(Self {
