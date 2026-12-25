@@ -17,6 +17,7 @@ pub struct Browser {
 
     //画面に表示するファイル名
     pub display: Vec<String>,
+    pub jacket_path: Option<PathBuf>,
 
     pub hover_filename: String,
     pub current_dir_name: String,
@@ -51,6 +52,7 @@ impl Browser {
             list_state,
             files,
             display,
+            jacket_path: None,
             current_dir_name,
             hover_filename,
             sort_type: Natord,
@@ -157,6 +159,7 @@ impl Browser {
     }
 
     fn move_dir(&mut self, index: usize) {
+        //ファイルのパスを得る、パスのソート、パスのファイルネーム変換
         self.files = Browser::get_pathes(&self.current_dir);
         self.sort();
         self.display = Browser::make_display(&self.files.clone());
@@ -179,6 +182,7 @@ impl Browser {
     }
 
     fn change_cursor(&mut self) {
+        //いまカーソルを置いているファイルの名前を返す。
         self.hover_filename = self
             .list_state
             .selected()
@@ -207,6 +211,17 @@ impl Browser {
         files
     }
 
+    fn get_jacket(&mut self, path: &Path) {
+        if let Ok(path) = path.read_dir() {
+            for entry in path.flatten() {
+                let p = entry.path();
+                if Browser::is_jacket(&p) {
+                    self.jacket_path = Some(p);
+                }
+            }
+        }
+    }
+
     fn is_audio(path: &Path) -> bool {
         //made by claude
         //拡張子がwav,m4aのどちらかであることを確認するメソッド
@@ -214,6 +229,21 @@ impl Browser {
             .and_then(|e| e.to_str())
             .map(|e| e.eq_ignore_ascii_case("wav") || e.eq_ignore_ascii_case("m4a"))
             .unwrap_or(false)
+    }
+
+    fn is_jacket(path: &Path) -> bool {
+        //与えられたパスが画像かどうかを返す。
+        //ジャケットはpng、jpg対応
+        //拡張子がpng,jpgでかつファイル名がjacketであるかを判別
+        path.extension()
+            .and_then(|e| e.to_str())
+            .map(|e| e.eq_ignore_ascii_case("png") || e.eq_ignore_ascii_case("jpg"))
+            .unwrap_or(false)
+            & path
+                .file_name()
+                .and_then(|f| f.to_str())
+                .map(|f| f.eq_ignore_ascii_case("jacket"))
+                .unwrap_or(false)
     }
 
     fn sort(&mut self) {
