@@ -66,8 +66,10 @@ impl App {
     }
 
     //when space is pressed
-    pub fn pause(&self) {
+    pub fn pause(&mut self) {
         if self.player.is_paused() {
+            self.display_message("restart player");
+
             self.player.set_volume(0.0);
             self.player.play();
             let mut tmp = 0.0;
@@ -78,6 +80,8 @@ impl App {
                 thread::sleep(Duration::from_millis(2));
             }
         } else {
+            self.display_message("pause player");
+
             let mut tmp = self.player.volume();
             let prop = self.player.volume() / 10.0;
             while tmp > 0.0 {
