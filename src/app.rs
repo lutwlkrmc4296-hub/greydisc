@@ -20,6 +20,7 @@ pub struct App {
     pub playing_album: Option<String>,
     pub playing_index: Option<usize>,
     pub play_duration: Option<Duration>,
+    pub jacket_path: Option<PathBuf>,
 
     volume: Float,
 
@@ -49,6 +50,7 @@ impl App {
             playing_album: None,
             playing_index: None,
             play_duration: None,
+            jacket_path: None,
             volume: 1.0,
             handle,
             player,
@@ -99,6 +101,7 @@ impl App {
         self.playing_files = vec![];
         self.playing_index = None;
         self.play_duration = None;
+        self.jacket_path = None;
         self.player.clear();
         self.display_message("queue reset");
     }

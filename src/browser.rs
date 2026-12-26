@@ -17,7 +17,6 @@ pub struct Browser {
 
     //画面に表示するファイル名
     pub display: Vec<String>,
-    pub jacket_path: Option<PathBuf>,
 
     pub hover_filename: String,
     pub current_dir_name: String,
@@ -52,7 +51,6 @@ impl Browser {
             list_state,
             files,
             display,
-            jacket_path: None,
             current_dir_name,
             hover_filename,
             sort_type: Natord,
@@ -96,14 +94,17 @@ impl Browser {
 
         //lはディレクトリ移動と再生の二つの役割を持てる。
         if self.files[i].is_dir() {
+            //選んだのがディレクトリならcurrent_dirを変更したりする。
             self.enter_dir(&path);
         } else if self.files[i].is_file() {
+            //選んだのがファイルなら再生。
             app.playing_album = self
                 .current_dir
                 .file_name()
                 .map(|p| p.to_string_lossy().to_string());
 
             app.set_player(&self.files, i);
+            app.jacket_path = Browser::get_jacket(&self.current_dir);
         }
     }
 
@@ -211,15 +212,18 @@ impl Browser {
         files
     }
 
-    fn get_jacket(&mut self, path: &Path) {
+    fn get_jacket(path: &Path) -> Option<PathBuf> {
+        let mut image = None;
         if let Ok(path) = path.read_dir() {
             for entry in path.flatten() {
                 let p = entry.path();
                 if Browser::is_jacket(&p) {
-                    self.jacket_path = Some(p);
+                    image = Some(p);
                 }
             }
         }
+
+        image
     }
 
     fn is_audio(path: &Path) -> bool {
@@ -240,7 +244,7 @@ impl Browser {
             .map(|e| e.eq_ignore_ascii_case("png") || e.eq_ignore_ascii_case("jpg"))
             .unwrap_or(false)
             & path
-                .file_name()
+                .file_stem()
                 .and_then(|f| f.to_str())
                 .map(|f| f.eq_ignore_ascii_case("jacket"))
                 .unwrap_or(false)

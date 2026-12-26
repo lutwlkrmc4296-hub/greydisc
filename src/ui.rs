@@ -166,8 +166,17 @@ impl Ui {
                     Ui::fmt(&app.play_duration)
                 ));
 
+                let jacket = Paragraph::new(
+                    app.jacket_path
+                        .clone()
+                        .map(|f| f.to_string_lossy().into_owned())
+                        .unwrap_or("default".to_string()),
+                )
+                .centered();
+
                 frame.render_widget(infos, self.player_area);
                 frame.render_widget(app.queue[i].clone(), self.title_area);
+                frame.render_widget(jacket, self.jacket_area);
                 frame.render_widget(bar, self.bar_area);
                 frame.render_widget(file_info, self.file_info_area);
             }
