@@ -1,4 +1,5 @@
 use color_eyre::eyre::Result;
+use ratatui_image::{picker::Picker, protocol::StatefulProtocol};
 //内部の状態とかを保持しておく構造体
 
 use ratatui::style::{Color, Style};
@@ -20,7 +21,8 @@ pub struct App {
     pub playing_album: Option<String>,
     pub playing_index: Option<usize>,
     pub play_duration: Option<Duration>,
-    pub jacket_path: Option<PathBuf>,
+    pub jacket: StatefulProtocol,
+    pub picker: Picker,
 
     volume: Float,
 
@@ -42,6 +44,10 @@ impl App {
         let player = rodio::Player::connect_new(handle.mixer());
         let theme = Style::default().fg(Color::Rgb(232, 236, 255));
         let message = vec!["app started successfully".to_string()];
+        let picker = Picker::from_query_stdio()?;
+        const DEFAULT_JACKET: &[u8] = include_bytes!("../images/default.png");
+        let dyn_img = image::load_from_memory(DEFAULT_JACKET)?;
+        let jacket = picker.new_resize_protocol(dyn_img);
 
         Ok(Self {
             quit: false,
@@ -50,7 +56,8 @@ impl App {
             playing_album: None,
             playing_index: None,
             play_duration: None,
-            jacket_path: None,
+            jacket,
+            picker,
             volume: 1.0,
             handle,
             player,
@@ -101,7 +108,6 @@ impl App {
         self.playing_files = vec![];
         self.playing_index = None;
         self.play_duration = None;
-        self.jacket_path = None;
         self.player.clear();
         self.display_message("queue reset");
     }

@@ -104,7 +104,7 @@ impl Browser {
                 .map(|p| p.to_string_lossy().to_string());
 
             app.set_player(&self.files, i);
-            app.jacket_path = Browser::get_jacket(&self.current_dir);
+            Browser::get_jacket(&self.current_dir, app);
         }
     }
 
@@ -212,18 +212,33 @@ impl Browser {
         files
     }
 
-    fn get_jacket(path: &Path) -> Option<PathBuf> {
-        let mut image = None;
+    fn get_jacket(path: &Path, app: &mut App) {
+        //ファイル捜査
+        let mut image_path = None;
         if let Ok(path) = path.read_dir() {
             for entry in path.flatten() {
                 let p = entry.path();
                 if Browser::is_jacket(&p) {
-                    image = Some(p);
+                    image_path = Some(p);
                 }
             }
         }
 
-        image
+        //画像の中身をコンパイル時にすでに取得
+        const DEFAULT_JACKET: &[u8] = include_bytes!("../images/default.png");
+
+        let image = match image_path {
+            Some(path) => image::ImageReader::open(path)
+                .ok()
+                .and_then(|i| i.decode().ok()),
+
+            None => image::load_from_memory(DEFAULT_JACKET).ok(),
+        }
+        .map(|i| app.picker.new_resize_protocol(i))
+        //ここには絶対に画像が入るという意思表示
+        .unwrap();
+
+        app.jacket = image;
     }
 
     fn is_audio(path: &Path) -> bool {
