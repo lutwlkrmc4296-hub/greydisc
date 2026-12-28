@@ -6,7 +6,7 @@ use ratatui_image::{
 //内部の状態とかを保持しておく構造体
 
 use ratatui::style::{Color, Style};
-use rodio::{Float, MixerDeviceSink, Player, Source};
+use rodio::{MixerDeviceSink, Player, Source};
 use std::{fs::File, path::PathBuf, thread, time::Duration, vec};
 
 use crate::browser::Browser;
@@ -27,7 +27,7 @@ pub struct App {
     pub jacket: StatefulProtocol,
     pub picker: Picker,
 
-    volume: Float,
+    pub volume: f32,
 
     //rodio
     #[allow(dead_code)]
@@ -38,6 +38,9 @@ pub struct App {
     pub theme: Style,
 
     pub message: Vec<String>,
+
+    //volumeとかを表示する時間を管理する。0より多かったら現在のvolumeを表示
+    pub life_time: usize,
 }
 
 impl App {
@@ -54,10 +57,13 @@ impl App {
         if is_wezterm && picker.protocol_type() == ProtocolType::Halfblocks {
             picker.set_protocol_type(ProtocolType::Iterm2);
         }
+        //よくわからんけどweztermだとカーソル消されへんらしい
 
         const DEFAULT_JACKET: &[u8] = include_bytes!("../images/default.png");
         let dyn_img = image::load_from_memory(DEFAULT_JACKET)?;
         let jacket = picker.new_resize_protocol(dyn_img);
+
+        let life_time = 0;
 
         Ok(Self {
             quit: false,
@@ -73,6 +79,7 @@ impl App {
             player,
             theme,
             message,
+            life_time,
         })
     }
 
@@ -125,6 +132,8 @@ impl App {
 
     //when n is pressed
     pub fn lower_volume(&mut self) {
+        self.life_time = 15;
+
         self.volume = (self.volume - 0.05).clamp(0.0, 1.0);
 
         self.player.set_volume(self.volume);
@@ -132,6 +141,8 @@ impl App {
 
     //when p is pressed
     pub fn incre_volume(&mut self) {
+        self.life_time = 15;
+
         self.volume = (self.volume + 0.05).clamp(0.0, 1.0);
 
         self.player.set_volume(self.volume);

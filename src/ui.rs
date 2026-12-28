@@ -4,7 +4,8 @@ use ratatui::{
     Frame,
     layout::{Constraint, Layout, Rect},
     style::{Color, Style, Stylize},
-    widgets::{Block, BorderType, Gauge, List, Paragraph},
+    symbols,
+    widgets::{Block, BorderType, Gauge, LineGauge, List, Paragraph},
 };
 use ratatui_image::{Resize, StatefulImage, picker::ProtocolType};
 
@@ -22,6 +23,8 @@ pub struct Ui {
     body_area: Rect,
     explorer_area: Rect,
     sort_type_area: Rect,
+    volume_area: Rect,
+    volume_display_area: Rect,
     player_area: Rect,
     no_file_message: Rect,
     title_area: Rect,
@@ -61,14 +64,21 @@ impl Ui {
         .margin(3)
         .areas(player_area);
 
-        let [sort_type_area, _spacer] =
-            Layout::horizontal([Constraint::Fill(2), Constraint::Fill(3)]).areas(blank_area);
+        let [sort_type_area, volume_display_area, volume_area] = Layout::horizontal([
+            Constraint::Fill(3),
+            Constraint::Fill(2),
+            Constraint::Fill(2),
+        ])
+        .horizontal_margin(4)
+        .areas(blank_area);
 
         Self {
             header_area,
             body_area,
             explorer_area,
             sort_type_area,
+            volume_area,
+            volume_display_area,
             player_area,
             no_file_message,
             title_area,
@@ -81,11 +91,16 @@ impl Ui {
 
     //ここ整理したい。
     pub fn render(self, browser: &mut Browser, app: &mut App, frame: &mut Frame) {
-        //背景色が時間経過で微妙に変わるとか。
+        //背景色が時間経過で微妙に変わるとかどうすか
         let bg = Block::new().bg(Color::Rgb(27, 29, 33));
         frame.render_widget(bg, frame.area());
 
         self.render_header(app, frame);
+
+        if app.life_time > 0 {
+            self.render_blank(app, browser, frame);
+            app.life_time -= 1;
+        }
 
         self.render_explorer(browser, app, frame);
 
@@ -117,6 +132,27 @@ impl Ui {
         frame.render_widget(header, self.header_area);
     }
 
+    fn render_blank(&self, app: &App, browser: &mut Browser, frame: &mut Frame) {
+        let sort = match browser.sort_type {
+            Natord => Paragraph::new("SortType:Natord").right_aligned(),
+            Std => Paragraph::new("SortType:Std").right_aligned(),
+        };
+
+        let volume_display = Paragraph::new("volume").right_aligned();
+
+        let volume = LineGauge::default()
+            .ratio(app.volume.into())
+            .unfilled_symbol(symbols::DOT)
+            .filled_symbol(symbols::block::HALF)
+            .label("");
+
+        frame.render_widget(volume, self.volume_area);
+
+        frame.render_widget(volume_display, self.volume_display_area);
+
+        frame.render_widget(sort, self.sort_type_area);
+    }
+
     fn render_explorer(&self, browser: &mut Browser, app: &App, frame: &mut Frame) {
         let explorer = List::new(browser.display.clone())
             .block(
@@ -132,13 +168,6 @@ impl Ui {
         if browser.display.is_empty() {
             frame.render_widget(Paragraph::new("no files!").centered(), self.no_file_message);
         }
-
-        let sort = match browser.sort_type {
-            Natord => Paragraph::new("SortType:Natord").right_aligned(),
-            Std => Paragraph::new("SortType:Std").right_aligned(),
-        };
-
-        frame.render_widget(sort, self.sort_type_area);
 
         frame.render_stateful_widget(explorer, self.explorer_area, &mut browser.list_state);
     }
