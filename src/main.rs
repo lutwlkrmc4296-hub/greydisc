@@ -25,6 +25,12 @@ fn main() -> Result<()> {
     let mut app = App::new()?;
     let mut browser = Browser::new();
 
+    app.display_message(&format!(
+        "protocol: {:?}, font: {:?}",
+        app.picker.protocol_type(),
+        app.picker.font_size()
+    ));
+
     //initialize struct
     let backend = CrosstermBackend::new(std::io::stderr());
     let terminal = Terminal::new(backend)?;
