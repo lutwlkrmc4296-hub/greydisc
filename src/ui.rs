@@ -6,7 +6,7 @@ use ratatui::{
     style::{Color, Style, Stylize},
     widgets::{Block, BorderType, Gauge, List, Paragraph},
 };
-use ratatui_image::{Resize, StatefulImage};
+use ratatui_image::{Resize, StatefulImage, picker::ProtocolType};
 
 use crate::{
     app::App,
@@ -93,7 +93,14 @@ impl Ui {
 
         self.render_command(app, frame);
 
-        frame.set_cursor_position((0, 0));
+        // WezTerm(Windows)対策:カーソルが非表示だと画像の位置がずれるため、右下に表示しておく
+        if app.picker.protocol_type() == ProtocolType::Iterm2 {
+            let area = frame.area();
+            frame.set_cursor_position((
+                area.right().saturating_sub(1),
+                area.bottom().saturating_sub(1),
+            ));
+        }
 
         //content
     }
@@ -169,7 +176,7 @@ impl Ui {
                     Ui::fmt(&app.play_duration)
                 ));
 
-                let image = StatefulImage::default().resize(Resize::Fit(None));
+                let image = StatefulImage::default().resize(Resize::Scale(None));
                 frame.render_stateful_widget(image, self.jacket_area, &mut app.jacket);
 
                 frame.render_widget(infos, self.player_area);
