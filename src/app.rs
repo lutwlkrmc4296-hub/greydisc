@@ -118,6 +118,7 @@ impl App {
         self.playing_files = vec![];
         self.playing_index = None;
         self.play_duration = None;
+        self.player.set_volume(self.volume);
         self.player.clear();
         self.display_message("queue reset");
     }
