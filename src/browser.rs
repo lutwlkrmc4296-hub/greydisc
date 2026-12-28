@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use crate::{
     app::App,
-    browser::SortType::{Natord, Std},
+    browser::SortType::{NatordAz, NatordZa, Std},
 };
 pub struct Browser {
     pub current_dir: PathBuf,
@@ -53,7 +53,7 @@ impl Browser {
             display,
             current_dir_name,
             hover_filename,
-            sort_type: Natord,
+            sort_type: NatordAz,
         }
     }
 
@@ -143,12 +143,14 @@ impl Browser {
             .unwrap_or_default() // None なら空文字
     }
 
-    pub fn change_sort(&mut self) {
-        if self.sort_type == Natord {
-            self.sort_type = Std
-        } else {
-            self.sort_type = Natord
-        }
+    pub fn change_sort(&mut self, app: &mut App) {
+        app.sort_life_time = 15;
+
+        self.sort_type = match self.sort_type {
+            NatordAz => NatordZa,
+            NatordZa => Std,
+            Std => NatordAz,
+        };
         self.sort();
     }
 
@@ -274,18 +276,26 @@ impl Browser {
         //ソートタイプを変更できる機能とかよさそう。
 
         match self.sort_type {
-            Natord => self.files.sort_by(|a, b| {
+            SortType::NatordAz => self.files.sort_by(|a, b| {
                 let a_name = a.file_name().unwrap_or_default().to_string_lossy();
                 let b_name = b.file_name().unwrap_or_default().to_string_lossy();
                 compare(&a_name, &b_name)
             }),
-            Std => self.files.sort(),
+            SortType::NatordZa => self.files.sort_by(|a, b| {
+                let a_name = a.file_name().unwrap_or_default().to_string_lossy();
+                let b_name = b.file_name().unwrap_or_default().to_string_lossy();
+                compare(&b_name, &a_name)
+            }),
+            SortType::Std => self.files.sort(),
         }
+
+        self.display = Browser::make_display(&self.files.clone());
     }
 }
 
 #[derive(PartialEq)]
 pub enum SortType {
-    Natord,
+    NatordAz,
+    NatordZa,
     Std,
 }

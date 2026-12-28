@@ -40,7 +40,11 @@ pub struct App {
     pub message: Vec<String>,
 
     //volumeとかを表示する時間を管理する。0より多かったら現在のvolumeを表示
-    pub life_time: usize,
+    pub volume_life_time: usize,
+    pub sort_life_time: usize,
+
+    //オーディオモード判定
+    pub audio_mode: bool,
 }
 
 impl App {
@@ -63,7 +67,8 @@ impl App {
         let dyn_img = image::load_from_memory(DEFAULT_JACKET)?;
         let jacket = picker.new_resize_protocol(dyn_img);
 
-        let life_time = 0;
+        let volume_life_time = 0;
+        let sort_life_time = 0;
 
         Ok(Self {
             quit: false,
@@ -79,7 +84,9 @@ impl App {
             player,
             theme,
             message,
-            life_time,
+            volume_life_time,
+            sort_life_time,
+            audio_mode: false,
         })
     }
 
@@ -132,7 +139,7 @@ impl App {
 
     //when n is pressed
     pub fn lower_volume(&mut self) {
-        self.life_time = 15;
+        self.volume_life_time = 15;
 
         self.volume = (self.volume - 0.05).clamp(0.0, 1.0);
 
@@ -141,7 +148,7 @@ impl App {
 
     //when p is pressed
     pub fn incre_volume(&mut self) {
-        self.life_time = 15;
+        self.volume_life_time = 15;
 
         self.volume = (self.volume + 0.05).clamp(0.0, 1.0);
 

@@ -13,7 +13,7 @@ use crate::{
     app::App,
     browser::{
         Browser,
-        SortType::{Natord, Std},
+        SortType::{NatordAz, NatordZa, Std},
     },
 };
 
@@ -97,10 +97,7 @@ impl Ui {
 
         self.render_header(app, frame);
 
-        if app.life_time > 0 {
-            self.render_blank(app, browser, frame);
-            app.life_time -= 1;
-        }
+        self.render_blank(app, browser, frame);
 
         self.render_explorer(browser, app, frame);
 
@@ -132,25 +129,35 @@ impl Ui {
         frame.render_widget(header, self.header_area);
     }
 
-    fn render_blank(&self, app: &App, browser: &mut Browser, frame: &mut Frame) {
-        let sort = match browser.sort_type {
-            Natord => Paragraph::new("SortType:Natord").right_aligned(),
-            Std => Paragraph::new("SortType:Std").right_aligned(),
-        };
+    fn render_blank(&self, app: &mut App, browser: &mut Browser, frame: &mut Frame) {
+        if app.sort_life_time > 0 {
+            let sort = match browser.sort_type {
+                NatordAz => Paragraph::new("SortType: Natord (A-Z)").right_aligned(),
+                NatordZa => Paragraph::new("SortType: Natord (Z-A)").right_aligned(),
+                Std => Paragraph::new("SortType:Std").right_aligned(),
+            };
 
-        let volume_display = Paragraph::new("volume").right_aligned();
+            frame.render_widget(sort, self.sort_type_area);
+            app.sort_life_time -= 1;
+        }
 
-        let volume = LineGauge::default()
-            .ratio(app.volume.into())
-            .unfilled_symbol(symbols::DOT)
-            .filled_symbol(symbols::block::HALF)
-            .label("");
+        if app.volume_life_time > 0 {
+            let volume = LineGauge::default()
+                .ratio(app.volume.into())
+                .unfilled_symbol(symbols::DOT)
+                .filled_symbol(symbols::block::HALF)
+                .label("");
 
-        frame.render_widget(volume, self.volume_area);
+            frame.render_widget(volume, self.volume_area);
+            app.volume_life_time -= 1;
+        } else {
+            let keymap = Paragraph::new("n▼ p▲");
 
+            frame.render_widget(keymap, self.volume_area);
+        }
+
+        let volume_display = Paragraph::new("volume: ").right_aligned();
         frame.render_widget(volume_display, self.volume_display_area);
-
-        frame.render_widget(sort, self.sort_type_area);
     }
 
     fn render_explorer(&self, browser: &mut Browser, app: &App, frame: &mut Frame) {
