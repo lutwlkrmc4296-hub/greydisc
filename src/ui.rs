@@ -6,6 +6,7 @@ use ratatui::{
     style::{Color, Style, Stylize},
     widgets::{Block, BorderType, Gauge, List, Paragraph},
 };
+use ratatui_image::{Resize, StatefulImage};
 
 use crate::{
     app::App,
@@ -92,6 +93,8 @@ impl Ui {
 
         self.render_command(app, frame);
 
+        frame.set_cursor_position((0, 0));
+
         //content
     }
 
@@ -133,7 +136,7 @@ impl Ui {
         frame.render_stateful_widget(explorer, self.explorer_area, &mut browser.list_state);
     }
 
-    fn render_player(&self, browser: &mut Browser, app: &App, frame: &mut Frame) {
+    fn render_player(&self, browser: &mut Browser, app: &mut App, frame: &mut Frame) {
         match app.playing_index {
             Some(i) => {
                 let infos = Paragraph::new("").centered().block(
@@ -165,6 +168,9 @@ impl Ui {
                     Ui::fmt(&position),
                     Ui::fmt(&app.play_duration)
                 ));
+
+                let image = StatefulImage::default().resize(Resize::Fit(None));
+                frame.render_stateful_widget(image, self.jacket_area, &mut app.jacket);
 
                 frame.render_widget(infos, self.player_area);
                 frame.render_widget(app.queue[i].clone(), self.title_area);

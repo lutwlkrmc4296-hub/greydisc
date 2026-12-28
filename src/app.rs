@@ -1,5 +1,8 @@
 use color_eyre::eyre::Result;
-use ratatui_image::{picker::Picker, protocol::StatefulProtocol};
+use ratatui_image::{
+    picker::{Picker, ProtocolType},
+    protocol::StatefulProtocol,
+};
 //内部の状態とかを保持しておく構造体
 
 use ratatui::style::{Color, Style};
@@ -44,7 +47,14 @@ impl App {
         let player = rodio::Player::connect_new(handle.mixer());
         let theme = Style::default().fg(Color::Rgb(232, 236, 255));
         let message = vec!["app started successfully".to_string()];
-        let picker = Picker::from_query_stdio()?;
+        let mut picker = Picker::from_query_stdio()?;
+
+        //ここでweztermの設定を変えないと画像がうまく表示されないらしい。
+        let is_wezterm = std::env::var("TERM_PROGRAM").is_ok_and(|v| v == "WezTerm");
+        if is_wezterm && picker.protocol_type() == ProtocolType::Halfblocks {
+            picker.set_protocol_type(ProtocolType::Iterm2);
+        }
+
         const DEFAULT_JACKET: &[u8] = include_bytes!("../images/default.png");
         let dyn_img = image::load_from_memory(DEFAULT_JACKET)?;
         let jacket = picker.new_resize_protocol(dyn_img);
