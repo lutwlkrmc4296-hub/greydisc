@@ -45,7 +45,7 @@ impl EventHandler {
 
                     if event::poll(timeout).expect("unable to poll for event") {
                         //ここでキーの読み取り。
-                        match event::read().expect("unable to read event") {
+                        let sent = match event::read().expect("unable to read event") {
                             CrosstermEvent::Key(e) => {
                                 if e.kind == event::KeyEventKind::Press {
                                     sender.send(Event::Key(e))
@@ -57,11 +57,18 @@ impl EventHandler {
                             CrosstermEvent::Resize(w, h) => sender.send(Event::Resize(w, h)),
                             CrosstermEvent::FocusGained | CrosstermEvent::FocusLost => Ok(()), // ignore focus change events
                             _e => Ok(()),
+                        };
+
+                        if sent.is_err() {
+                            break;
                         }
-                        .expect("failed to send terminal event")
                     }
 
                     if last_tick.elapsed() >= tick_rate {
+                        if sender.send(Event::Tick).is_err() {
+                            break;
+                        }
+
                         //no input
                         sender.send(Event::Tick).expect("failed to send tick event");
                         last_tick = Instant::now();
