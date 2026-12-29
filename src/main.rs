@@ -18,6 +18,8 @@ use browser::Browser;
 use event::{Event, EventHandler};
 use tui::Tui;
 
+const TICK_RATE: u64 = 100;
+
 fn main() -> Result<()> {
     color_eyre::install()?;
 
@@ -34,7 +36,7 @@ fn main() -> Result<()> {
     //initialize struct
     let backend = CrosstermBackend::new(std::io::stderr());
     let terminal = Terminal::new(backend)?;
-    let events = EventHandler::new(250);
+    let events = EventHandler::new(TICK_RATE);
 
     let mut tui = Tui::new(terminal, events);
 

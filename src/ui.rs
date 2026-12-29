@@ -113,8 +113,6 @@ impl Ui {
                 area.bottom().saturating_sub(1),
             ));
         }
-
-        //content
     }
 
     fn render_header(&self, app: &App, frame: &mut Frame) {
@@ -182,15 +180,29 @@ impl Ui {
     fn render_player(&self, browser: &mut Browser, app: &mut App, frame: &mut Frame) {
         match app.playing_index {
             Some(i) => {
-                let infos = Paragraph::new("").centered().block(
-                    Block::bordered()
-                        .title(
-                            app.playing_album
-                                .clone()
-                                .unwrap_or("Unknown Album".to_string()),
-                        )
-                        .border_style(app.theme),
-                );
+                let infos = if app.is_audio_mode() {
+                    Paragraph::new("").centered().block(
+                        Block::bordered()
+                            .border_type(BorderType::Double)
+                            .title(
+                                app.playing_album
+                                    .clone()
+                                    .unwrap_or("Unknown Album".to_string()),
+                            )
+                            .border_style(app.theme),
+                    )
+                } else {
+                    Paragraph::new("").centered().block(
+                        Block::bordered()
+                            .title(
+                                app.playing_album
+                                    .clone()
+                                    .unwrap_or("Unknown Album".to_string()),
+                            )
+                            .border_style(app.theme),
+                    )
+                };
+
                 let ratio = match app.play_duration {
                     Some(d) if d.as_secs_f64() != 0.0 => {
                         (app.player.get_pos().as_secs_f64() / d.as_secs_f64()).clamp(0.0, 1.0)
@@ -212,6 +224,8 @@ impl Ui {
                     Ui::fmt(&app.play_duration)
                 ));
 
+                let blocks = Block::bordered();
+                frame.render_widget(blocks, self.jacket_area);
                 let image = StatefulImage::default().resize(Resize::Scale(None));
                 frame.render_stateful_widget(image, self.jacket_area, &mut app.jacket);
 
