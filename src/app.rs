@@ -91,7 +91,25 @@ impl App {
         self.quit = true;
     }
 
-    //when space is pressed
+    pub fn play_one(&mut self, browser: &Browser) {
+        if let Some(index) = browser.list_state.selected() {
+            let path = &browser.files[index];
+
+            self.playing_files.push(path.to_path_buf());
+            self.queue.push(Browser::path_to_name(path));
+            self.playing_index = Some(index);
+
+            let filename = path
+                .file_stem()
+                .map(|f| f.to_string_lossy().into_owned())
+                .unwrap_or("unable to get filename".to_string());
+            self.display_message(&format!("Start Mono playing: {}", filename));
+
+            self.play_next();
+        }
+    }
+
+    //when space is pressed while playing
     pub fn pause(&mut self) {
         if self.player.is_paused() {
             self.display_message("restart player");

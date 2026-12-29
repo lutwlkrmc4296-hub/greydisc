@@ -19,8 +19,6 @@ use crate::{
 
 pub struct Ui {
     header_area: Rect,
-    #[allow(dead_code)]
-    body_area: Rect,
     explorer_area: Rect,
     sort_type_area: Rect,
     volume_area: Rect,
@@ -28,7 +26,6 @@ pub struct Ui {
     player_area: Rect,
     no_file_message: Rect,
     title_area: Rect,
-    #[allow(dead_code)]
     jacket_area: Rect,
     bar_area: Rect,
     file_info_area: Rect,
@@ -74,7 +71,6 @@ impl Ui {
 
         Self {
             header_area,
-            body_area,
             explorer_area,
             sort_type_area,
             volume_area,

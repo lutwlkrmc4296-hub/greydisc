@@ -9,7 +9,13 @@ pub fn key_event(browser: &mut Browser, app: &mut App, key_event: KeyEvent) {
         KeyCode::Char('c') | KeyCode::Char('C') if key_event.modifiers == KeyModifiers::CONTROL => {
             app.quit()
         }
-        KeyCode::Char(' ') => app.pause(),
+        KeyCode::Char(' ') => {
+            if app.player.empty() {
+                app.play_one(browser);
+            } else {
+                app.pause()
+            }
+        }
         KeyCode::Char('b') => app.abandon(),
         KeyCode::Char('p') => app.incre_volume(),
         KeyCode::Char('n') => app.lower_volume(),
