@@ -7,17 +7,9 @@ use ratatui_image::{
 
 use ratatui::style::{Color, Style};
 use rodio::{MixerDeviceSink, Player, Source};
-use std::{
-    fs::File,
-    path::PathBuf,
-    thread,
-    time::{Duration, Instant},
-    vec,
-};
+use std::{fs::File, path::PathBuf, thread, time::Duration, vec};
 
 use crate::browser::Browser;
-
-const AUDIO_TIMEOUT: Duration = Duration::from_millis(250);
 
 pub struct App {
     //appの変数をアプリ内で変更出来たら面白そう。
@@ -50,9 +42,6 @@ pub struct App {
     //volumeとかを表示する時間を管理する。0より多かったら現在のvolumeを表示
     pub volume_life_time: usize,
     pub sort_life_time: usize,
-
-    //オーディオモード判定
-    pub amode_life_time: Option<Instant>,
 }
 
 impl App {
@@ -91,7 +80,6 @@ impl App {
             message,
             volume_life_time: 0,
             sort_life_time: 0,
-            amode_life_time: None,
         })
     }
 
@@ -232,13 +220,5 @@ impl App {
         }
 
         self.message.push(message.to_string());
-    }
-
-    pub fn is_audio_mode(&self) -> bool {
-        self.amode_life_time.is_some_and(|t| Instant::now() < t)
-    }
-
-    pub fn enter_audio_mode(&mut self) {
-        self.amode_life_time = Some(Instant::now() + AUDIO_TIMEOUT);
     }
 }
