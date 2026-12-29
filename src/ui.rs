@@ -211,8 +211,6 @@ impl Ui {
                     Ui::fmt(&app.play_duration)
                 ));
 
-                let blocks = Block::bordered();
-                frame.render_widget(blocks, self.jacket_area);
                 let image = StatefulImage::default().resize(Resize::Scale(None));
                 frame.render_stateful_widget(image, self.jacket_area, &mut app.jacket);
 
