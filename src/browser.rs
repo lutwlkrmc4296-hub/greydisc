@@ -138,7 +138,7 @@ impl Browser {
     //made by claude
     //convert path to String
     pub fn path_to_name(path: &Path) -> String {
-        path.file_name() // Option<&OsStr>
+        path.file_stem() // Option<&OsStr>
             .map(|n| n.to_string_lossy().into_owned()) // Cow<str> -> String
             .unwrap_or_default() // None なら空文字
     }

@@ -42,6 +42,8 @@ pub struct App {
     //volumeとかを表示する時間を管理する。0より多かったら現在のvolumeを表示
     pub volume_life_time: usize,
     pub sort_life_time: usize,
+
+    pub skip_time: Duration,
 }
 
 impl App {
@@ -80,6 +82,7 @@ impl App {
             message,
             volume_life_time: 0,
             sort_life_time: 0,
+            skip_time: Duration::from_secs(5),
         })
     }
 
@@ -164,6 +167,58 @@ impl App {
         self.volume = (self.volume + 0.05).clamp(0.0, 1.0);
 
         self.player.set_volume(self.volume);
+    }
+
+    //when sheft + j is pressed
+    pub fn next_track(&mut self) {
+        self.player.clear();
+
+        if let Some(i) = self.playing_index {
+            if i < self.playing_files.len() - 1 {
+                self.playing_index = Some(i + 1);
+                self.play();
+            } else {
+                self.display_message("Error: No next track");
+            }
+        }
+    }
+
+    //when sheft + k is pressed
+    pub fn prev_track(&mut self) {
+        self.player.clear();
+
+        if let Some(i) = self.playing_index {
+            if i > 0 {
+                self.playing_index = Some(i - 1);
+                self.play();
+            } else {
+                self.display_message("Error: No previous track");
+            }
+        }
+    }
+
+    //when sheft + l is pressed
+    pub fn skip_sec(&mut self) {
+        let result = self.player.get_pos() + self.skip_time;
+
+        //cargo clippy --fix --allow-dirty連打してたらできた。
+        if let Some(d) = self.play_duration
+            && d > result
+            && let Err(e) = self.player.try_seek(result)
+        {
+            self.display_message(&format!("Error: {e}"))
+        }
+    }
+
+    //when sheft + h is pressed
+    pub fn back_sec(&mut self) {
+        if self.player.get_pos() < self.skip_time {
+            let result = self.player.get_pos() - self.skip_time;
+
+            if let Err(e) = self.player.try_seek(result) {
+                self.display_message(&format!("Error: {e}"));
+            }
+        }
     }
 
     //get the name of playing file
