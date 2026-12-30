@@ -226,12 +226,9 @@ impl Browser {
             }
         }
 
-        //画像の中身をコンパイル時にすでに取得
-        const DEFAULT_JACKET: &[u8] = include_bytes!("../images/default.png");
-
         let user_image = match image_path {
             Some(p) => match image::open(&p) {
-                Ok(img) => Some(img),
+                Ok(img) => Some(app.picker.new_resize_protocol(img)),
                 Err(e) => {
                     app.display_message(&format!("Cannot load jacket image: {e}"));
                     None
@@ -240,12 +237,9 @@ impl Browser {
             None => None,
         };
 
-        let image = user_image.unwrap_or_else(|| {
-            image::load_from_memory(DEFAULT_JACKET)
-                .expect("missing default jacket: ReBuild the project")
-        });
+        let image = user_image.unwrap_or_else(|| App::no_album(&app.picker));
 
-        app.jacket = app.picker.new_resize_protocol(image);
+        app.jacket = image;
     }
 
     fn is_audio(path: &Path) -> bool {

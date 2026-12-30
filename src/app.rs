@@ -5,6 +5,7 @@ use ratatui_image::{
 };
 //内部の状態とかを保持しておく構造体
 
+use core::panic;
 use ratatui::style::{Color, Style};
 use rodio::{MixerDeviceSink, Player, Source};
 use std::{fs::File, path::PathBuf, thread, time::Duration, vec};
@@ -62,9 +63,7 @@ impl App {
         }
         //よくわからんけどweztermだとカーソル消されへんらしい
 
-        const DEFAULT_JACKET: &[u8] = include_bytes!("../images/default.png");
-        let dyn_img = image::load_from_memory(DEFAULT_JACKET)?;
-        let jacket = picker.new_resize_protocol(dyn_img);
+        let jacket = App::no_album(&picker);
 
         Ok(Self {
             quit: false,
@@ -293,5 +292,14 @@ impl App {
         }
 
         self.message.push(message.to_string());
+    }
+
+    pub fn no_album(picker: &Picker) -> StatefulProtocol {
+        const DEFAULT_JACKET: &[u8] = include_bytes!("../images/default.png");
+        if let Ok(img) = image::load_from_memory(DEFAULT_JACKET) {
+            picker.new_resize_protocol(img)
+        } else {
+            panic!("Not found defalut.png. Please rebuild this project.")
+        }
     }
 }
