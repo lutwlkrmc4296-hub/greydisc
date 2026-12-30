@@ -16,6 +16,10 @@ pub fn key_event(browser: &mut Browser, app: &mut App, key_event: KeyEvent) {
                 app.pause()
             }
         }
+        KeyCode::Char('H') => app.back_sec(),
+        KeyCode::Char('J') => app.next_track(),
+        KeyCode::Char('K') => app.prev_track(),
+        KeyCode::Char('L') => app.skip_sec(),
         KeyCode::Char('b') => app.abandon(),
         KeyCode::Char('p') => app.incre_volume(),
         KeyCode::Char('n') => app.lower_volume(),

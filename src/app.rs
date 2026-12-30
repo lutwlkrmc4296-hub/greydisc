@@ -170,10 +170,9 @@ impl App {
 
     //when sheft + j is pressed
     pub fn next_track(&mut self) {
-        self.player.clear();
-
         if let Some(i) = self.playing_index {
             if i < self.playing_files.len() - 1 {
+                self.player.clear();
                 self.playing_index = Some(i + 1);
                 self.play();
             } else {
@@ -184,10 +183,9 @@ impl App {
 
     //when sheft + k is pressed
     pub fn prev_track(&mut self) {
-        self.player.clear();
-
         if let Some(i) = self.playing_index {
             if i > 0 {
+                self.player.clear();
                 self.playing_index = Some(i - 1);
                 self.play();
             } else {
@@ -211,7 +209,11 @@ impl App {
 
     //when sheft + h is pressed
     pub fn back_sec(&mut self) {
-        if self.player.get_pos() < self.skip_time {
+        if self.player.empty() {
+            return;
+        }
+
+        if self.player.get_pos() > self.skip_time {
             let result = self.player.get_pos() - self.skip_time;
 
             if let Err(e) = self.player.try_seek(result) {
