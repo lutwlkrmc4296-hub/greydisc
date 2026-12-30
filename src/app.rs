@@ -97,7 +97,7 @@ impl App {
 
             self.playing_files.push(path.to_path_buf());
             self.queue.push(Browser::path_to_name(path));
-            self.playing_index = Some(index);
+            self.playing_index = Some(0);
 
             let filename = path
                 .file_stem()
@@ -105,7 +105,7 @@ impl App {
                 .unwrap_or("unable to get filename".to_string());
             self.display_message(&format!("Start Mono playing: {}", filename));
 
-            self.play_next();
+            self.play();
         }
     }
 
@@ -191,10 +191,10 @@ impl App {
             self.queue.push(Browser::path_to_name(path));
         }
         self.playing_index = Some(index);
-        self.play_next();
+        self.play();
     }
 
-    pub fn play_next(&mut self) {
+    pub fn play(&mut self) {
         if let Some(i) = self.playing_index {
             let path = &self.playing_files[i];
 

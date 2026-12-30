@@ -145,12 +145,12 @@ impl Ui {
             frame.render_widget(volume, self.volume_area);
             app.volume_life_time -= 1;
         } else {
-            let keymap = Paragraph::new("n▼ p▲");
+            let keymap = Paragraph::new("n▼ p▲").style(app.theme);
 
             frame.render_widget(keymap, self.volume_area);
         }
 
-        let volume_display = Paragraph::new("volume: ").right_aligned();
+        let volume_display = Paragraph::new("volume: ").right_aligned().style(app.theme);
         frame.render_widget(volume_display, self.volume_display_area);
     }
 
@@ -183,6 +183,7 @@ impl Ui {
                                 .clone()
                                 .unwrap_or("Unknown Album".to_string()),
                         )
+                        .style(app.theme)
                         .border_style(app.theme),
                 );
 
@@ -194,7 +195,7 @@ impl Ui {
                 };
 
                 let bar = Gauge::default()
-                    .block(Block::new().title("Playing"))
+                    .block(Block::new().title("Playing").style(app.theme))
                     .gauge_style(Style::new().white().on_black())
                     .label("")
                     .ratio(ratio);
@@ -205,7 +206,8 @@ impl Ui {
                     "{:} / {}",
                     Ui::fmt(&position),
                     Ui::fmt(&app.play_duration)
-                ));
+                ))
+                .style(app.theme);
 
                 let image = StatefulImage::default().resize(Resize::Scale(None));
                 frame.render_stateful_widget(image, self.jacket_area, &mut app.jacket);

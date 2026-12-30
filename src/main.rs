@@ -68,7 +68,7 @@ fn main() -> Result<()> {
             if let Some(i) = app.playing_index {
                 app.playing_index = Some(i + 1);
             }
-            app.play_next();
+            app.play();
         }
     }
 
