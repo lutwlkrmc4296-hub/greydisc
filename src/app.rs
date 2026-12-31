@@ -8,7 +8,7 @@ use ratatui_image::{
 use core::panic;
 use ratatui::style::{Color, Style};
 use rodio::{MixerDeviceSink, Player, Source};
-use std::{fs::File, path::PathBuf, thread, time::Duration, vec};
+use std::{fs::File, path::PathBuf, time::Duration, vec};
 
 use crate::browser::Browser;
 
@@ -45,6 +45,16 @@ pub struct App {
     pub sort_life_time: usize,
 
     pub skip_time: Duration,
+
+    fade_state: Option<FadeState>,
+}
+
+pub const FADE_STEPS: u8 = 25;
+pub const FADE_DURATION_MILLIS: u64 = 1000;
+
+enum FadeState {
+    In { remaining: u8, from: f32, to: f32 },
+    Out { remaining: u8, from: f32 },
 }
 
 impl App {
@@ -82,10 +92,59 @@ impl App {
             volume_life_time: 0,
             sort_life_time: 0,
             skip_time: Duration::from_secs(5),
+            fade_state: None,
         })
     }
 
-    pub fn tick(&self) {}
+    pub fn tick(&mut self) {
+        self.volume_life_time = self.volume_life_time.saturating_sub(1);
+        self.sort_life_time = self.sort_life_time.saturating_sub(1);
+    }
+
+    pub fn fade_tick(&mut self) {
+        let Some(fade) = self.fade_state.take() else {
+            return;
+        };
+
+        match fade {
+            FadeState::In {
+                remaining,
+                from,
+                to,
+            } => {
+                let progress = ((FADE_STEPS - remaining + 1) as f32) / FADE_STEPS as f32;
+                let eased_progress = progress * progress;
+                self.player.set_volume(from + (to - from) * eased_progress);
+
+                if remaining > 1 {
+                    self.fade_state = Some(FadeState::In {
+                        remaining: remaining - 1,
+                        from,
+                        to,
+                    });
+                } else {
+                    self.player.set_volume(to);
+                }
+            }
+            FadeState::Out { remaining, from } => {
+                let progress = ((FADE_STEPS - remaining + 1) as f32) / FADE_STEPS as f32;
+                let remaining_progress = 1.0 - progress;
+                let eased_remaining = remaining_progress * remaining_progress * remaining_progress;
+                self.player.set_volume(from * eased_remaining);
+
+                if remaining > 1 {
+                    self.fade_state = Some(FadeState::Out {
+                        remaining: remaining - 1,
+                        from,
+                    });
+                } else {
+                    self.player.set_volume(0.0);
+                    self.player.pause();
+                    self.player.set_volume(self.volume);
+                }
+            }
+        }
+    }
 
     //when q is pressed
     pub fn quit(&mut self) {
@@ -115,27 +174,19 @@ impl App {
     pub fn pause(&mut self) {
         if self.player.is_paused() {
             self.display_message("restart player");
-
             self.player.set_volume(0.0);
             self.player.play();
-            let mut tmp = 0.0;
-            let prop = self.volume / 10.0;
-            while tmp < self.volume {
-                tmp = (tmp + prop * prop).min(self.volume);
-                self.player.set_volume(tmp);
-                thread::sleep(Duration::from_millis(2));
-            }
+            self.fade_state = Some(FadeState::In {
+                remaining: FADE_STEPS,
+                from: 0.0,
+                to: self.volume,
+            });
         } else {
             self.display_message("pause player");
-
-            let mut tmp = self.player.volume();
-            let prop = self.player.volume() / 10.0;
-            while tmp > 0.0 {
-                tmp = (tmp - prop * prop).max(0.0);
-                self.player.set_volume(tmp);
-                thread::sleep(Duration::from_millis(2));
-            }
-            self.player.pause();
+            self.fade_state = Some(FadeState::Out {
+                remaining: FADE_STEPS,
+                from: self.player.volume(),
+            });
         }
     }
 

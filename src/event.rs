@@ -8,9 +8,12 @@ use std::{
 use color_eyre::Result;
 use ratatui::crossterm::event::{self, Event as CrosstermEvent, KeyEvent, MouseEvent};
 
+use crate::app::{FADE_DURATION_MILLIS, FADE_STEPS};
+
 #[derive(Clone, Copy, Debug)]
 pub enum Event {
     Tick,
+    FadeTick,
 
     Key(KeyEvent),
 
@@ -30,6 +33,7 @@ pub struct EventHandler {
 impl EventHandler {
     pub fn new(tick_rate: u64) -> Self {
         let tick_rate = Duration::from_millis(tick_rate);
+        let fade_tick_rate = Duration::from_millis(FADE_DURATION_MILLIS / u64::from(FADE_STEPS));
         let (sender, receiver) = mpsc::channel();
         let handler = {
             let sender = sender.clone();
@@ -38,10 +42,11 @@ impl EventHandler {
             //キー入力スレッド
             thread::spawn(move || {
                 let mut last_tick = Instant::now();
+                let mut last_fade_tick = Instant::now();
                 loop {
-                    let timeout = tick_rate
-                        .checked_sub(last_tick.elapsed())
-                        .unwrap_or(tick_rate);
+                    let tick_remaining = tick_rate.saturating_sub(last_tick.elapsed());
+                    let fade_remaining = fade_tick_rate.saturating_sub(last_fade_tick.elapsed());
+                    let timeout = tick_remaining.min(fade_remaining);
 
                     if event::poll(timeout).expect("unable to poll for event") {
                         //ここでキーの読み取り。
@@ -68,10 +73,16 @@ impl EventHandler {
                         if sender.send(Event::Tick).is_err() {
                             break;
                         }
-
-                        //no input
-                        sender.send(Event::Tick).expect("failed to send tick event");
                         last_tick = Instant::now();
+                    }
+
+                    if last_fade_tick.elapsed() >= fade_tick_rate
+                        && sender.send(Event::FadeTick).is_err()
+                    {
+                        break;
+                    }
+                    if last_fade_tick.elapsed() >= fade_tick_rate {
+                        last_fade_tick = Instant::now();
                     }
                 }
             })

@@ -18,7 +18,7 @@ use browser::Browser;
 use event::{Event, EventHandler};
 use tui::Tui;
 
-const TICK_RATE: u64 = 100;
+const TICK_RATE: u64 = 200;
 
 fn main() -> Result<()> {
     color_eyre::install()?;
@@ -47,16 +47,17 @@ fn main() -> Result<()> {
     tui.enter()?;
 
     while !app.quit {
-        //描画実行
-        tui.draw(&mut browser, &mut app)?;
-
-        match tui.events.next()? {
-            //キーの入力以外受け付けない。
-            Event::Tick => {}
-            Event::Key(key_event) => key::key_event(&mut browser, &mut app, key_event),
-            Event::Mouse(_) => {}
-            Event::Resize(_, _) => {}
+        let event = tui.events.next()?;
+        match event {
+            Event::Tick => app.tick(),
+            Event::FadeTick => app.fade_tick(),
+            Event::Key(key_event) => {
+                key::key_event(&mut browser, &mut app, key_event);
+            }
+            Event::Mouse(_) | Event::Resize(_, _) => {}
         }
+
+        tui.draw(&mut browser, &mut app)?;
 
         if app.player.empty() {
             if let Some(i) = app.playing_index

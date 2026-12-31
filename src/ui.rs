@@ -123,7 +123,7 @@ impl Ui {
         frame.render_widget(header, self.header_area);
     }
 
-    fn render_blank(&self, app: &mut App, browser: &mut Browser, frame: &mut Frame) {
+    fn render_blank(&self, app: &App, browser: &Browser, frame: &mut Frame) {
         if app.sort_life_time > 0 {
             let sort = match browser.sort_type {
                 NatordAz => Paragraph::new("SortType: Natord (A-Z)").right_aligned(),
@@ -132,7 +132,6 @@ impl Ui {
             };
 
             frame.render_widget(sort, self.sort_type_area);
-            app.sort_life_time -= 1;
         }
 
         if app.volume_life_time > 0 {
@@ -143,7 +142,6 @@ impl Ui {
                 .label("");
 
             frame.render_widget(volume, self.volume_area);
-            app.volume_life_time -= 1;
         } else {
             let keymap = Paragraph::new("n▼ p▲").style(app.theme);
 
@@ -155,7 +153,7 @@ impl Ui {
     }
 
     fn render_explorer(&self, browser: &mut Browser, app: &App, frame: &mut Frame) {
-        let explorer = List::new(browser.display.clone())
+        let explorer = List::new(browser.display.iter().map(String::as_str))
             .block(
                 Block::bordered()
                     .title(browser.current_dir.to_string_lossy().into_owned())
@@ -178,11 +176,7 @@ impl Ui {
             Some(i) => {
                 let infos = Paragraph::new("").centered().block(
                     Block::bordered()
-                        .title(
-                            app.playing_album
-                                .clone()
-                                .unwrap_or("Unknown Album".to_string()),
-                        )
+                        .title(app.playing_album.as_deref().unwrap_or("Unknown Album"))
                         .style(app.theme)
                         .border_style(app.theme),
                 );
@@ -213,17 +207,17 @@ impl Ui {
                 frame.render_stateful_widget(image, self.jacket_area, &mut app.jacket);
 
                 frame.render_widget(infos, self.player_area);
-                frame.render_widget(app.queue[i].clone(), self.title_area);
+                frame.render_widget(app.queue[i].as_str(), self.title_area);
                 frame.render_widget(bar, self.bar_area);
                 frame.render_widget(file_info, self.file_info_area);
             }
             None => {
-                let infos = Paragraph::new(browser.hover_filename.clone())
+                let infos = Paragraph::new(browser.hover_filename.as_str())
                     .style(app.theme)
                     .centered()
                     .block(
                         Block::bordered()
-                            .title(browser.current_dir_name.clone())
+                            .title(browser.current_dir_name.as_str())
                             .border_style(app.theme)
                             .border_type(BorderType::Rounded)
                             .title_style(app.theme),
@@ -234,13 +228,15 @@ impl Ui {
     }
 
     fn render_command(&self, app: &App, frame: &mut Frame) {
-        let message = List::new(app.message.clone()).style(app.theme).block(
-            Block::bordered()
-                .title("Message".to_string())
-                .title_style(app.theme)
-                .border_style(app.theme)
-                .border_type(BorderType::Double),
-        );
+        let message = List::new(app.message.iter().map(String::as_str))
+            .style(app.theme)
+            .block(
+                Block::bordered()
+                    .title("Message".to_string())
+                    .title_style(app.theme)
+                    .border_style(app.theme)
+                    .border_type(BorderType::Double),
+            );
 
         //rendering
 

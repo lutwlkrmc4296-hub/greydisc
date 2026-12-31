@@ -89,11 +89,9 @@ impl Browser {
             return;
         };
 
-        //selected path
-        let path = self.files[i].clone();
-
         //lはディレクトリ移動と再生の二つの役割を持てる。
         if self.files[i].is_dir() {
+            let path = self.files[i].clone();
             //選んだのがディレクトリならcurrent_dirを変更したりする。
             self.enter_dir(&path);
         } else if self.files[i].is_file() {
@@ -165,7 +163,6 @@ impl Browser {
         //ファイルのパスを得る、パスのソート、パスのファイルネーム変換
         self.files = Browser::get_pathes(&self.current_dir);
         self.sort();
-        self.display = Browser::make_display(&self.files.clone());
 
         let selected = if self.files.is_empty() {
             None
@@ -283,7 +280,7 @@ impl Browser {
             SortType::Std => self.files.sort(),
         }
 
-        self.display = Browser::make_display(&self.files.clone());
+        self.display = Browser::make_display(&self.files);
     }
 }
 
