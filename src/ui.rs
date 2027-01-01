@@ -15,6 +15,7 @@ use crate::{
         Browser,
         SortType::{NatordAz, NatordZa, Std},
     },
+    command::Command,
 };
 
 pub struct Ui {
@@ -86,7 +87,13 @@ impl Ui {
     }
 
     //ここ整理したい。
-    pub fn render(self, browser: &mut Browser, app: &mut App, frame: &mut Frame) {
+    pub fn render(
+        self,
+        browser: &mut Browser,
+        app: &mut App,
+        command: &mut Command,
+        frame: &mut Frame,
+    ) {
         //背景色が時間経過で微妙に変わるとかどうすか
         let bg = Block::new().bg(Color::Rgb(27, 29, 33));
         frame.render_widget(bg, frame.area());
@@ -99,7 +106,7 @@ impl Ui {
 
         self.render_player(browser, app, frame);
 
-        self.render_command(app, frame);
+        self.render_command(app, command, frame);
 
         // WezTerm(Windows)対策:カーソルが非表示だと画像の位置がずれるため、右下に表示しておく
         if app.picker.protocol_type() == ProtocolType::Iterm2 {
@@ -227,12 +234,18 @@ impl Ui {
         }
     }
 
-    fn render_command(&self, app: &App, frame: &mut Frame) {
+    fn render_command(&self, app: &App, command: &mut Command, frame: &mut Frame) {
+        let title = if command.command_mode {
+            "Command"
+        } else {
+            "Message"
+        };
+
         let message = List::new(app.message.iter().map(String::as_str))
             .style(app.theme)
             .block(
                 Block::bordered()
-                    .title("Message".to_string())
+                    .title(title.to_string())
                     .title_style(app.theme)
                     .border_style(app.theme)
                     .border_type(BorderType::Double),

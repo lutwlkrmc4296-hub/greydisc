@@ -13,7 +13,7 @@ use ratatui::crossterm::{
 
 pub type CrosstermTerminal = ratatui::Terminal<ratatui::backend::CrosstermBackend<std::io::Stderr>>;
 
-use crate::{app::App, browser::Browser, event::EventHandler, ui::Ui};
+use crate::{app::App, browser::Browser, command::Command, event::EventHandler, ui::Ui};
 
 //----------------------------------------------
 
@@ -58,11 +58,16 @@ impl Tui {
     }
 
     //terminal.drawをラッピング。
-    pub fn draw(&mut self, browser: &mut Browser, app: &mut App) -> Result<()> {
+    pub fn draw(
+        &mut self,
+        browser: &mut Browser,
+        app: &mut App,
+        command: &mut Command,
+    ) -> Result<()> {
         self.terminal.draw(|frame| {
             let ui = Ui::new(frame);
 
-            ui.render(browser, app, frame);
+            ui.render(browser, app, command, frame);
         })?;
         Ok(())
     }

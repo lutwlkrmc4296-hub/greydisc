@@ -1,6 +1,7 @@
 //modules
 pub mod app;
 pub mod browser;
+pub mod command;
 pub mod event;
 pub mod key;
 pub mod tui;
@@ -15,6 +16,7 @@ use ratatui::{Terminal, backend::CrosstermBackend};
 //use other files
 use app::App;
 use browser::Browser;
+use command::Command;
 use event::{Event, EventHandler};
 use tui::Tui;
 
@@ -26,6 +28,7 @@ fn main() -> Result<()> {
     //construct App struct
     let mut app = App::new()?;
     let mut browser = Browser::new();
+    let mut command = Command::default();
 
     app.display_message(&format!(
         "protocol: {:?}, font: {:?}",
@@ -52,12 +55,12 @@ fn main() -> Result<()> {
             Event::Tick => app.tick(),
             Event::FadeTick => app.fade_tick(),
             Event::Key(key_event) => {
-                key::key_event(&mut browser, &mut app, key_event);
+                key::key_event(&mut browser, &mut app, key_event, &mut command);
             }
             Event::Mouse(_) | Event::Resize(_, _) => {}
         }
 
-        tui.draw(&mut browser, &mut app)?;
+        tui.draw(&mut browser, &mut app, &mut command)?;
 
         if app.player.empty() {
             if let Some(i) = app.playing_index
