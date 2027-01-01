@@ -51,6 +51,7 @@ pub struct App {
 
 pub const FADE_STEPS: u8 = 25;
 pub const FADE_DURATION_MILLIS: u64 = 1000;
+pub const MESSAGE_LIMIT: usize = 4;
 
 enum FadeState {
     In { remaining: u8, from: f32, to: f32 },
@@ -337,8 +338,6 @@ impl App {
     }
 
     pub fn display_message(&mut self, message: &str) {
-        const MESSAGE_LIMIT: usize = 4;
-
         if self.message.len() >= MESSAGE_LIMIT {
             //4行を超えたら古いメッセージから消えてほしい
             self.message.remove(0);

@@ -241,15 +241,29 @@ impl Ui {
             "Message"
         };
 
-        let message = List::new(app.message.iter().map(String::as_str))
-            .style(app.theme)
-            .block(
-                Block::bordered()
-                    .title(title.to_string())
-                    .title_style(app.theme)
-                    .border_style(app.theme)
-                    .border_type(BorderType::Double),
-            );
+        let command_input = format!(":{}", command.input);
+        let visible_lines = self.command_area.height.saturating_sub(2) as usize;
+        let history_start = if command.command_mode {
+            app.message
+                .len()
+                .saturating_sub(visible_lines.saturating_sub(1))
+        } else {
+            0
+        };
+        let mut messages =
+            Vec::with_capacity(app.message.len() + usize::from(command.command_mode));
+        messages.extend(app.message.iter().skip(history_start).map(String::as_str));
+        if command.command_mode {
+            messages.push(command_input.as_str());
+        }
+
+        let message = List::new(messages).style(app.theme).block(
+            Block::bordered()
+                .title(title.to_string())
+                .title_style(app.theme)
+                .border_style(app.theme)
+                .border_type(BorderType::Double),
+        );
 
         //rendering
 

@@ -34,7 +34,10 @@ pub fn key_event(browser: &mut Browser, app: &mut App, key_event: KeyEvent, comm
             KeyCode::Char('l') | KeyCode::Enter => browser.selected(app),
             KeyCode::Char('s') => browser.change_sort(app),
 
-            KeyCode::Char(':') => command.command_mode = true,
+            KeyCode::Char(':') => {
+                command.input.clear();
+                command.command_mode = true;
+            }
             _ => {}
         };
     } else {
